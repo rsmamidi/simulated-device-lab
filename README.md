@@ -1,4 +1,4 @@
-# HNS Device Lab
+# lab Device Lab
 
 A lab of **150 simulated home-network devices** (phones, laptops, TVs, speakers, cameras, routers,
 NAS, printers, appliances, cars on home Wi-Fi, Wi-Fi SD cards and CVE banner mocks) that appear as
@@ -96,7 +96,7 @@ flowchart TB
         NIC["Realtek GbE, wired<br/>RSC off"]
         subgraph VM["VirtualBox VM ubuntu-local, 8 GB<br/>Bridged + promiscuous Allow All"]
             ENP["enp0s3 192.168.0.182"]
-            SHARE["/mnt/hnslab<br/>shared folder hnslab"]
+            SHARE["/mnt/lablab<br/>shared folder lablab"]
             SCRIPTS["start / stop / menu<br/>watchdog, restore service"]
             subgraph DEV["150 Docker containers, one per device"]
                 D1["hpofficejet9135<br/>macvlan, own MAC + DHCP IP"]
@@ -126,7 +126,7 @@ sequenceDiagram
     participant C as Device container
     participant R as Router DHCP
     participant N as LAN / scanner
-    S->>D: docker run hnslab/device:slim --network none, label hnslab=1
+    S->>D: docker run lablab/device:slim --network none, label lablab=1
     S->>S: ip link add macvlan on enp0s3, device MAC
     S->>C: move link in as eth0, copy startup.sh, announce.py, probes.py, cert
     C->>R: DHCPDISCOVER with hostname, opt 55, opt 60 like the real OS
@@ -143,7 +143,7 @@ sequenceDiagram
 ```mermaid
 stateDiagram-v2
     [*] --> Boot: VM starts
-    Boot --> Restore: hnslab-restore.service
+    Boot --> Restore: lablab-restore.service
     Restore --> Done: no leftover containers
     Restore --> WaitLink: leftovers, no default route yet
     WaitLink --> Recreate: link up within 120 s
@@ -169,13 +169,13 @@ stateDiagram-v2
 ### Inside the VM
 
 ```
- /mnt/hnslab  (VirtualBox shared folder "hnslab" → lab/ on Windows)
+ /mnt/lablab  (VirtualBox shared folder "lablab" → lab/ on Windows)
    <device>.startup ──┐            one file per device: MAC, DHCP fingerprint, services,
    lab.conf           │            "# mdns-…", "# upnp:", "# probe:" directive lines
                       ▼
    real-lan/start-real-lan.sh  (root)
      for each device:
-       1. docker run hnslab/device:slim   (--network none, labels hnslab=1, hnslab.cve, hnslab.probes)
+       1. docker run lablab/device:slim   (--network none, labels lablab=1, lablab.cve, lablab.probes)
        2. ip link add … type macvlan  → move into the container as eth0, with the device MAC
        3. copy in: startup.sh (weak creds stripped), announce.py, probes.py (+ TLS cert), cvebanner.py
        4. in the container: startup.sh (dhclient → router lease, services)
@@ -183,11 +183,11 @@ stateDiagram-v2
                             announce.py (mDNS + SSDP, foreground)
      then: wait for leases, print status, write run log + history
 
- /var/log/hnslab/start-*.log, watchdog.log      per-run logs
- /var/lib/hnslab/history.jsonl                  one JSON line per start/stop
- /var/lib/hnslab/certs/<device>.pem             per-device TLS cert, reused across restarts
- hnslab-restore.service                         boot: bring back the devices that were running
- hnslab-watchdog.timer                          every 10 min: self-test, restart failing devices
+ /var/log/lablab/start-*.log, watchdog.log      per-run logs
+ /var/lib/lablab/history.jsonl                  one JSON line per start/stop
+ /var/lib/lablab/certs/<device>.pem             per-device TLS cert, reused across restarts
+ lablab-restore.service                         boot: bring back the devices that were running
+ lablab-watchdog.timer                          every 10 min: self-test, restart failing devices
 ```
 
 ### Components
@@ -195,14 +195,14 @@ stateDiagram-v2
 | Component | Role |
 |---|---|
 | `start-real-lan.sh` / `stop-real-lan.sh` | Start (count, all, list, scenario, restore, shard) and stop devices; stop keeps DHCP leases |
-| `hnslab-menu.sh` | Terminal menu (arrow keys) over all common tasks |
+| `lablab-menu.sh` | Terminal menu (arrow keys) over all common tasks |
 | `announce.py` | Per-device mDNS responder (RFC 6762: probe + rename on conflict, announce, NSEC, reverse PTR, known-answer suppression; A, model, DNS-SD services; listens on advertised ports) and SSDP responder |
 | `probes.py` | Per-device protocol answers (SNMP, PJL, IPP, RTSP, MQTT, TLS, HTTP, WSD, ONVIF, NetBIOS/LLMNR) |
 | `cvebanner.py` + `cve-profile.conf` + `cve-upnp/` | Banner-only vulnerable version strings (`--cve`): HTTP/SSH banners, or a UPnP description + SSDP (`upnp` entries) |
 | `selftest-real-lan.sh` + `selftest.py` | Checks every device from a probe container on the LAN: IP, ping, ports, mDNS |
 | `watchdog.sh` | Self-test + restart failing devices (max 10 per round) |
 | `export-inventory.sh` + `compare_scan.py` | Ground truth of what's running, and scoring a scanner's export against it |
-| `image/Dockerfile`, `build-image.sh` | Slim device image `hnslab/device:slim` (~200 MB, Debian slim + dhclient + python3) |
+| `image/Dockerfile`, `build-image.sh` | Slim device image `lablab/device:slim` (~200 MB, Debian slim + dhclient + python3) |
 | `setup-vm.sh`, `install-service.sh`, `harden-vm.sh` | VM setup, boot/watchdog services, SSH key-only |
 
 All helpers are **Python stdlib / bash only**: no extra packages inside the devices.
@@ -237,7 +237,7 @@ All helpers are **Python stdlib / bash only**: no extra packages inside the devi
 
 - DHCP enabled, with a **pool large enough**: 150 lab devices + your real devices + reserve.
   The tested setup uses `192.168.0.2 – 192.168.0.253`. `start-real-lan.sh` warns before it uses
-  up addresses (`POOL_*` in `hnslab.conf`).
+  up addresses (`POOL_*` in `lablab.conf`).
 - No MAC filtering / client limit that blocks new devices.
 - Multicast passes between wired clients (mDNS 224.0.0.251:5353 and SSDP 239.255.255.250:1900);
   no "multicast/IGMP filtering" or client isolation on the lab segment, or Bonjour/UPnP discovery
@@ -252,29 +252,29 @@ Full step-by-step: [GUIDE.md](lab/real-lan/GUIDE.md) Parts 2–4.
 Short version: [QUICKSTART.md](lab/real-lan/QUICKSTART.md).
 
 0. **Get the project** onto the Windows host, e.g. `git clone <repo-url>` (or copy the folder) to
-   `Documents\HNS-Device-Lab`. The VM only needs the `lab` subfolder,
+   `Documents\lab-Device-Lab`. The VM only needs the `lab` subfolder,
    through the shared folder below.
 1. **Windows:** install VirtualBox with the bridge driver; turn RSC off (above).
 2. **Router:** widen the DHCP pool; check multicast isn't filtered.
 3. **Create the VM** (Ubuntu), then in VirtualBox:
    - Network adapter: **Bridged** on the wired NIC, **Promiscuous mode: Allow All**
-   - Shared folder: name `hnslab` → the `lab` folder of this repo, auto-mount
+   - Shared folder: name `lablab` → the `lab` folder of this repo, auto-mount
    - RAM: 8 GB and 4–6 CPUs (VM must be off: `VBoxManage modifyvm <vm> --memory 8192 --cpus 6`)
 4. **Inside the VM**, one command (safe to re-run):
    ```bash
-   sudo bash /mnt/hnslab/real-lan/setup-vm.sh --watchdog
+   sudo bash /mnt/lablab/real-lan/setup-vm.sh --watchdog
    ```
    It installs Docker, Guest Additions, the slim image, the boot-restore service and the watchdog.
    If it asks to insert the Guest Additions CD or reboot, do that and run it again.
 5. Optional: SSH from Windows with a key, then `sudo bash harden-vm.sh` (key-only SSH).
-6. Optional: `bash hnslab-menu.sh --install-launcher` adds "HNS Device Lab" to the VM's app menu.
+6. Optional: `bash lablab-menu.sh --install-launcher` adds "lab Device Lab" to the VM's app menu.
 7. **Verify the setup** (in the VM):
    ```bash
-   ls /mnt/hnslab/real-lan/start-real-lan.sh               # shared folder is mounted
+   ls /mnt/lablab/real-lan/start-real-lan.sh               # shared folder is mounted
    docker info >/dev/null && echo docker ok                 # Docker runs
-   bash /mnt/hnslab/real-lan/tests/run-tests.sh             # offline checks: ALL CHECKS PASSED
-   sudo bash /mnt/hnslab/real-lan/start-real-lan.sh --only "iphone16 hpofficejet9135 dlinkdir645"
-   sudo bash /mnt/hnslab/real-lan/selftest-real-lan.sh       # each device: IP, PING, MDNS, PORTS ok
+   bash /mnt/lablab/real-lan/tests/run-tests.sh             # offline checks: ALL CHECKS PASSED
+   sudo bash /mnt/lablab/real-lan/start-real-lan.sh --only "iphone16 hpofficejet9135 dlinkdir645"
+   sudo bash /mnt/lablab/real-lan/selftest-real-lan.sh       # each device: IP, PING, MDNS, PORTS ok
    ```
    Then check from your phone or scanner that the 3 devices appear as separate hosts with their
    own vendor and name. If they don't, see [Troubleshooting](#13-troubleshooting) (cable, RSC,
@@ -287,7 +287,7 @@ Short version: [QUICKSTART.md](lab/real-lan/QUICKSTART.md).
 | ☐ | Wired Ethernet connected (`ipconfig` must not say "Media disconnected") |
 | ☐ | VirtualBox bridge driver installed; RSC off on the Ethernet NIC |
 | ☐ | VM: bridged on the wired NIC, promiscuous **Allow All**, 8 GB RAM, 4–6 CPUs |
-| ☐ | Shared folder `hnslab` → `lab`, visible at `/mnt/hnslab` |
+| ☐ | Shared folder `lablab` → `lab`, visible at `/mnt/lablab` |
 | ☐ | `setup-vm.sh --watchdog` ran to the end |
 | ☐ | Router DHCP pool ≥ 150 + your own devices; multicast not filtered |
 | ☐ | `run-tests.sh` passes; a 3-device start passes the self-test |
@@ -299,17 +299,17 @@ Short version: [QUICKSTART.md](lab/real-lan/QUICKSTART.md).
 All commands run **in the VM**:
 
 ```bash
-cd /mnt/hnslab/real-lan
+cd /mnt/lablab/real-lan
 ```
 
 ### Easiest: the menu
 
 ```bash
-sudo bash hnslab-menu.sh
+sudo bash lablab-menu.sh
 ```
 
 ```
- ┌──────────────────── HNS Device Lab ────────────────────┐
+ ┌──────────────────── lab Device Lab ────────────────────┐
  │ Devices running: 150 of 150        (arrow keys + Enter) │
  │   1  Show devices (name, MAC, IP, CVE)                  │
  │   2  Start more devices (choose how many)               │
@@ -411,7 +411,7 @@ Details: [GUIDE.md §5.8](lab/real-lan/GUIDE.md).
 
 ### Persistence and self-repair
 - **Stop keeps leases:** devices get the same IP next start (`--release` to free them).
-- **Restore after reboot:** `hnslab-restore.service` brings back the devices that were running.
+- **Restore after reboot:** `lablab-restore.service` brings back the devices that were running.
   A reboot during a long restore loses nothing (each leftover is removed only just before it
   is recreated). If the Ethernet link is not up yet at boot, it waits up to 120 s; with nothing to
   restore it exits cleanly.
@@ -437,13 +437,13 @@ flowchart LR
 
 ```bash
 # 1. ground truth: what is running right now (JSON + CSV)
-sudo bash export-inventory.sh -o /mnt/hnslab/results
+sudo bash export-inventory.sh -o /mnt/lablab/results
 
 # 2. scan from another device and export the result
 #    nmap: nmap -sV -O -oX scan.xml 192.168.0.0/24     Fing: CSV export
 
 # 3. score the scanner against the ground truth
-python3 compare_scan.py /mnt/hnslab/results/inventory-*.json scan.xml --report /mnt/hnslab/results/report.md
+python3 compare_scan.py /mnt/lablab/results/inventory-*.json scan.xml --report /mnt/lablab/results/report.md
 ```
 
 Measure the effect of a layer by scanning twice, e.g. once after `start-real-lan.sh --no-probes`
@@ -453,13 +453,13 @@ and once with probes, and comparing the two reports.
 
 ## 8. Configuration
 
-`real-lan/hnslab.conf` (shell syntax; command-line flags override it):
+`real-lan/lablab.conf` (shell syntax; command-line flags override it):
 
 | Setting | Default | Meaning |
 |---|---|---|
 | `IFACE` | empty = NIC of the default route | Parent NIC for macvlan (e.g. `enp0s3`) |
 | `DELAY` | `1` | Seconds between device starts (keeps the router's DHCP server happy) |
-| `IMAGE` | empty = `hnslab/device:slim` if built | Device image |
+| `IMAGE` | empty = `lablab/device:slim` if built | Device image |
 | `CVE` | empty = ask | `1` always on, `0` always off |
 | `POOL_START`, `POOL_END` | `192.168.0.2`, `192.168.0.253` | Router DHCP pool, for the free-address check |
 | `POOL_RESERVE` | `20` | Addresses to keep free for real devices |
@@ -487,23 +487,23 @@ answering. Keep the VM at 8 GB for 150 devices, or start fewer.
 ## 10. Repository layout
 
 ```
-HNS-Device-Lab/
+lab-Device-Lab/
 ├── README.md                this file
 ├── CHANGELOG.md             what changed per version
 ├── HISTORY.md               why things are the way they are; environment quirks; open items
 ├── captures/                real device captures (git-ignored, private)
-└── lab/                     the lab (shared into the VM as /mnt/hnslab)
+└── lab/                     the lab (shared into the VM as /mnt/lablab)
     ├── <device>.startup     150 device definitions (+ router.startup for Kathará mode)
     ├── lab.conf             Kathará lab definition / device order
     ├── gen_dashboard.py …   Kathará-mode helpers (scan + dashboard)
     ├── results/             scan results / inventories
     └── real-lan/            real-network mode
-        ├── start-real-lan.sh, stop-real-lan.sh, status-real-lan.sh, hnslab-menu.sh
+        ├── start-real-lan.sh, stop-real-lan.sh, status-real-lan.sh, lablab-menu.sh
         ├── announce.py, probes.py, cvebanner.py, cve-profile.conf
         ├── selftest-real-lan.sh, selftest.py, watchdog.sh
         ├── export-inventory.sh, compare_scan.py
         ├── setup-vm.sh, install-service.sh, harden-vm.sh, build-image.sh, image/Dockerfile
-        ├── hnslab.conf, scenarios/*.list
+        ├── lablab.conf, scenarios/*.list
         ├── gen_device_list.py → DEVICES.md
         ├── GUIDE.md, QUICKSTART.md, README.md
         └── tests/  run-tests.sh, test_lab.py, test_probes.py, test_menu.sh
@@ -528,7 +528,7 @@ Details: [GUIDE.md Part 7](lab/real-lan/GUIDE.md).
 ## 12. Tests
 
 ```bash
-bash /mnt/hnslab/real-lan/tests/run-tests.sh
+bash /mnt/lablab/real-lan/tests/run-tests.sh
 ```
 
 Offline, no root or devices needed: bash syntax of all scripts and device files, shellcheck,
@@ -549,10 +549,10 @@ Live checks: `selftest-real-lan.sh` (or menu 6), and the watchdog log.
 | Devices show `<no lease>` | DHCP pool full or router client limit / MAC filter |
 | Devices not visible from the phone | Laptop on Wi-Fi instead of Ethernet; promiscuous not "Allow All"; scanning from the VM itself |
 | VM running but unreachable (ping: "Destination host unreachable") | Ethernet cable unplugged: `ipconfig` shows "Media disconnected". The VM bridges only on the wired NIC |
-| `hnslab-restore.service` failed: `parent interface not found` | Booted without a link. Plug in the cable, then `sudo bash start-real-lan.sh --restore` |
+| `lablab-restore.service` failed: `parent interface not found` | Booted without a link. Plug in the cable, then `sudo bash start-real-lan.sh --restore` |
 | containerd logs `failed to create inotify fd: too many open files` | inotify limit 128 < number of containers: `sudo bash setup-vm.sh` (sets 1024) |
 | VM's own IP stops answering with many devices | Out of memory: give the VM 8 GB or start fewer |
-| `/mnt/hnslab` empty | `sudo mount -t vboxsf hnslab /mnt/hnslab`; check Guest Additions |
+| `/mnt/lablab` empty | `sudo mount -t vboxsf lablab /mnt/lablab`; check Guest Additions |
 | `Permission denied` on `./script.sh` | Shared folders drop the exec bit: use `sudo bash script.sh` |
 | A probe doesn't answer | `sudo docker exec <name> cat /var/log/probes.log` |
 
