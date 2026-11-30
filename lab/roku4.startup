@@ -1,0 +1,11 @@
+ip link set eth0 address 08:05:81:E6:D4:A1
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send host-name \"Roku-4\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          routers,\n          domain-name-servers,\n          domain-name,\n          host-name;\n}\n" > /etc/dhcp/dhclient.conf
+
+mkdir -p /etc/linuxigd
+printf "<?xml version=\"1.0\"?><root xmlns=\"urn:schemas-upnp-org:device-1-0\"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>urn:roku-com:device:player:1-0</deviceType><friendlyName>Roku-4</friendlyName><manufacturer>Roku</manufacturer><manufacturerURL>http://www.roku.com/</manufacturerURL><modelDescription>Roku Streaming Player Network Media</modelDescription><modelName>Roku 4</modelName><modelNumber>4400X</modelNumber><modelURL>http://www.roku.com/</modelURL><serialNumber>YY00H8576477</serialNumber><UDN>uuid:29a40018-2008-10cb-80dd-080581e6d407</UDN></device></root>" > /etc/linuxigd/gatedesc.xml
+
+dhclient eth0
+sleep 5
+# upnpd not available in Kathara; serve UPnP XML via HTTP instead (Roku uses port 8060)
+cd /etc/linuxigd && python3 -m http.server 8060 &

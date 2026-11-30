@@ -1,0 +1,12 @@
+# probe: rtsp port=554;realm=DCS-942LB;auth=basic
+ip link set eth0 address B0:C5:54:27:F1:EF
+
+mkdir -p /etc/linuxigd
+printf "<?xml version=\"1.0\" encoding=\"utf-8\"?><root xmlns=\"urn:schemas-upnp-org:device-1-0\"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>urn:schemas-upnp-org:device:Basic:1</deviceType><friendlyName>DCS-942LB (##URLBASE##)</friendlyName><manufacturer>D-Link</manufacturer><manufacturerURL>http://www.dlink.com/</manufacturerURL><modelDescription>Internet Camera.</modelDescription><modelName>DCS-942L_Rev_B</modelName><UDN>uuid:bc329e00-1dd8-11b2-8601-b0c55427f1ef</UDN><presentationURL>http://##URLBASE##:80</presentationURL></device></root>" > /etc/linuxigd/gatedesc.xml
+
+dhclient eth0
+sleep 1
+sed -i "s/##URLBASE##/$(hostname -I | awk '{print $1}')/g" /etc/linuxigd/gatedesc.xml
+sleep 5
+# upnpd not available in Kathara; serve UPnP XML via HTTP instead
+cd /etc/linuxigd && python3 -m http.server 8647 &

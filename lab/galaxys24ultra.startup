@@ -1,0 +1,12 @@
+# galaxys24ultra — Samsung Galaxy S24 Ultra, One UI 6 / Android 14 (fingerprint only)
+ip link set eth0 address D8:C4:6A:3E:9B:40
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier D8:C4:6A:3E:9B:40;
+  send host-name "Galaxy-S24-Ultra";
+  send vendor-class-identifier "android-dhcp-14";
+  request subnet-mask, routers, domain-name-servers, domain-name, domain-search, ntp-servers, interface-mtu;
+}
+CONF
+dhclient eth0

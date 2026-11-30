@@ -1,0 +1,11 @@
+# nestthermostat — Google Nest Learning Thermostat 3rd gen (fingerprint only)
+ip link set eth0 address 64:16:66:11:22:33
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 64:16:66:11:22:33;
+  send host-name "Nest-Learning-Thermostat";
+  request subnet-mask, routers, domain-name-servers, host-name, ntp-servers;
+}
+CONF
+dhclient eth0

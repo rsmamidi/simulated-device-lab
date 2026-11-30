@@ -1,0 +1,37 @@
+# pi5server — Raspberry Pi 5 home server, Ubuntu 24.04, OpenSSH 9.6p1
+# CVE-2024-6387 'regreSSHion' (OpenSSH 8.5p1-9.7p1 signal-handler race). Banner-only mock.
+# DHCP fingerprint: approximate UDHCP-style DHCP request list. MAC OUI is the real vendor prefix.
+ip link set eth0 address D8:3A:DD:B0:51:44
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:d8:3a:dd:b0:51:44;
+  send host-name "pi5-server";
+  request subnet-mask, routers, domain-name-servers, host-name, domain-name, broadcast-address, ntp-servers;
+}
+CONF
+dhclient eth0
+
+cat > /root/banner.py <<'PY'
+# send a fixed protocol banner (SSH/FTP) then close. Banner-only: no real service behind it.
+import socket, sys, threading
+port=int(sys.argv[1]); banner=sys.argv[2].encode().decode("unicode_escape").encode("latin1")
+reply=sys.argv[3].encode().decode("unicode_escape").encode("latin1") if len(sys.argv)>3 else b""
+s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+s.bind(("",port)); s.listen(16)
+def h(c):
+    try:
+        c.sendall(banner); c.settimeout(5); c.recv(1024)
+        if reply: c.sendall(reply)
+    except Exception: pass
+    finally: c.close()
+while True:
+    c,_=s.accept(); threading.Thread(target=h,args=(c,),daemon=True).start()
+PY
+python3 /root/banner.py 22 "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13\r\n" &

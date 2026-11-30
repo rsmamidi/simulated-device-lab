@@ -1,0 +1,66 @@
+# dlinkdir645 — D-Link DIR-645 rev Ax, firmware 1.03
+# CVE-2015-2051 (HNAP GetDeviceSettings command injection). Banner-only mock.
+# upnp: 49152 rootDesc.xml /var/www/upnp/rootDesc.xml Linux, UPnP/1.0, DIR-645 Ver 1.03
+# UPnP: IGD. Version only in the SERVER header ("DIR-645 Ver 1.03", D-Link style); XML has model only.
+#   Port, path and field values are best guesses, not captures.
+ip link set eth0 address 14:D6:4D:22:33:44
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+timeout 30;
+interface "eth0" { send dhcp-client-identifier 14:D6:4D:22:33:44; send host-name "DIR-645"; request subnet-mask, routers, domain-name-servers, host-name; }
+CONF
+dhclient eth0
+
+cat > /root/bsrv.py <<'PY'
+import sys, os, http.server, socketserver
+port=int(sys.argv[1]); server=sys.argv[2]; root=sys.argv[3]; os.chdir(root)
+class H(http.server.SimpleHTTPRequestHandler):
+    server_version=server; sys_version=""
+    def log_message(self,*a): pass
+socketserver.ThreadingTCPServer.allow_reuse_address=True
+with socketserver.ThreadingTCPServer(("",port),H) as s: s.serve_forever()
+PY
+
+mkdir -p /var/www/dlink/HNAP1
+cat > /var/www/dlink/index.html <<'H'
+<html><head><title>D-LINK SYSTEMS, INC. | WIRELESS ROUTER | HOME</title></head><body>DIR-645 Firmware 1.03</body></html>
+H
+cat > /var/www/dlink/HNAP1/index.html <<'H'
+<?xml version="1.0"?><root xmlns="http://purenetworks.com/HNAP1/"><ModelName>DIR-645</ModelName><FirmwareVersion>1.03</FirmwareVersion></root>
+H
+python3 /root/bsrv.py 80 "lighttpd/1.4.28" /var/www/dlink &
+
+# UPnP description (SSDP is sent by announce.py from the "# upnp:" line above)
+mkdir -p /var/www/upnp
+cat > /var/www/upnp/rootDesc.xml <<'EOF'
+<?xml version="1.0"?>
+<root xmlns="urn:schemas-upnp-org:device-1-0">
+<specVersion><major>1</major><minor>0</minor></specVersion>
+<device>
+<deviceType>urn:schemas-upnp-org:device:InternetGatewayDevice:1</deviceType>
+<friendlyName>D-Link DIR-645</friendlyName>
+<manufacturer>D-Link</manufacturer>
+<manufacturerURL>http://www.dlink.com</manufacturerURL>
+<modelDescription>Wireless Router</modelDescription>
+<modelName>DIR-645</modelName>
+<modelNumber>DIR-645</modelNumber>
+<modelURL>http://www.dlink.com</modelURL>
+<serialNumber>14D64D223344</serialNumber>
+<UDN>uuid:b6a1c0e2-645a-4d1b-9a2e-14d64d223344-0001</UDN>
+<serviceList><service><serviceType>urn:schemas-upnp-org:service:Layer3Forwarding:1</serviceType><serviceId>urn:upnp-org:serviceId:L3Forwarding1</serviceId><SCPDURL>/L3F.xml</SCPDURL><controlURL>/ctl/L3F</controlURL><eventSubURL>/evt/L3F</eventSubURL></service></serviceList>
+<deviceList><device>
+<deviceType>urn:schemas-upnp-org:device:WANDevice:1</deviceType>
+<friendlyName>WANDevice</friendlyName><manufacturer>D-Link</manufacturer><modelName>DIR-645</modelName><modelNumber>DIR-645</modelNumber>
+<UDN>uuid:b6a1c0e2-645a-4d1b-9a2e-14d64d223344-0002</UDN>
+<serviceList><service><serviceType>urn:schemas-upnp-org:service:WANCommonInterfaceConfig:1</serviceType><serviceId>urn:upnp-org:serviceId:WANCommonIFC1</serviceId><SCPDURL>/WANCfg.xml</SCPDURL><controlURL>/ctl/CmnIfCfg</controlURL><eventSubURL>/evt/CmnIfCfg</eventSubURL></service></serviceList>
+<deviceList><device>
+<deviceType>urn:schemas-upnp-org:device:WANConnectionDevice:1</deviceType>
+<friendlyName>WANConnectionDevice</friendlyName><manufacturer>D-Link</manufacturer><modelName>DIR-645</modelName><modelNumber>DIR-645</modelNumber>
+<UDN>uuid:b6a1c0e2-645a-4d1b-9a2e-14d64d223344-0003</UDN>
+<serviceList><service><serviceType>urn:schemas-upnp-org:service:WANIPConnection:1</serviceType><serviceId>urn:upnp-org:serviceId:WANIPConn1</serviceId><SCPDURL>/WANIPCn.xml</SCPDURL><controlURL>/ctl/IPConn</controlURL><eventSubURL>/evt/IPConn</eventSubURL></service></serviceList>
+</device></deviceList>
+</device></deviceList>
+<presentationURL>/</presentationURL>
+</device>
+</root>
+EOF
+python3 /root/bsrv.py 49152 "Linux, UPnP/1.0, DIR-645 Ver 1.03" /var/www/upnp &

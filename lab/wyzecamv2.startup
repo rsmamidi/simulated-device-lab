@@ -1,0 +1,21 @@
+# wyzecamv2 — Wyze Cam v2 (Ingenic T20, busybox udhcpc). Added device.
+ip link set eth0 address 2C:AA:8E:51:0D:92
+
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+backoff-cutoff 2;
+initial-interval 1;
+link-timeout 10;
+reboot 0;
+retry 10;
+select-timeout 0;
+timeout 30;
+
+interface "eth0" {
+  send dhcp-client-identifier 2C:AA:8E:51:0D:92;
+  send host-name "WyzeCam";
+  send vendor-class-identifier "udhcp 1.20.2";
+  request subnet-mask, routers, domain-name-servers, host-name, domain-name, broadcast-address, ntp-servers;
+}
+CONF
+
+dhclient eth0

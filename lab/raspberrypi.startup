@@ -1,0 +1,5 @@
+ip link set eth0 address B8:27:EB:45:16:BF
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send dhcp-client-identifier B8:27:EB:45:16:BF;\n  send vendor-class-identifier \"dhcpcd-6.11.5:Linux-4.14.34-v7+:armv7l:BCM2835\";\n  send host-name \"root\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          classless-static-routes,\n          static-routes,\n          routers,\n          domain-name-servers,\n          host-name,\n          domain-name,\n          interface-mtu,\n          broadcast-address,\n          ntp-servers,\n          dhcp-lease-time,\n          dhcp-server-identifier,\n          dhcp-renewal-time,\n          dhcp-rebinding-time,\n          domain-search;\n}\n" > /etc/dhcp/dhclient.conf
+
+dhclient eth0

@@ -1,0 +1,18 @@
+# switch2 — Nintendo Switch 2 (2025)
+# DHCP fingerprint: approximate CONSOLE-style DHCP request list. MAC OUI is the real vendor prefix.
+ip link set eth0 address 98:B6:E9:69:A9:FC
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:98:b6:e9:69:a9:fc;
+  send host-name "Switch2";
+  request subnet-mask, routers, domain-name-servers, domain-name, broadcast-address, static-routes;
+}
+CONF
+dhclient eth0

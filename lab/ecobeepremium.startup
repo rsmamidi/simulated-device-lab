@@ -1,0 +1,21 @@
+# ecobeepremium — ecobee Smart Thermostat Premium
+# DHCP fingerprint: approximate UDHCP-style DHCP request list. MAC OUI is the real vendor prefix.
+# Bonjour: best guess (no capture): HomeKit accessory (thermostat, ci=9).
+# mdns-service: _hap._tcp 1200 "My ecobee" c#=3;ff=0;id=1B:B7:8C:B1:2B:A5;md=ecobee Smart Thermostat Premium;pv=1.1;s#=1;sf=0;ci=9;sh=EkhQjg==
+ip link set eth0 address 44:61:32:CA:CA:F4
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:44:61:32:ca:ca:f4;
+  send host-name "ecobee-Premium";
+  send vendor-class-identifier "udhcp 1.27.2";
+  request subnet-mask, routers, domain-name-servers, host-name, domain-name, broadcast-address, ntp-servers;
+}
+CONF
+dhclient eth0

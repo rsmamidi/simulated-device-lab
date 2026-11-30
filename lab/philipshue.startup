@@ -1,0 +1,16 @@
+# Bonjour: best guess (no capture; the captured hue was the 2012 bridge, which has none): _hue + HomeKit.
+# mdns-service: _hue._tcp 443 "Philips Hue - {mac6}" bridgeid=001788fffe{mac6};modelid=BSB002
+# mdns-service: _hap._tcp 8080 "Philips hue - {mac6}" c#=12;ff=0;id=95:0B:C1:CA:48:AF;md=BSB002;pv=1.1;s#=1;sf=0;ci=2;sh=HVzTQA==
+ip link set eth0 address 00:17:88:4D:13:0B
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send vendor-class-identifier \"udhcp 1.19.4\";\n  send host-name \"Philips-hue\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          routers,\n          domain-name-servers,\n          host-name,\n          domain-name,\n          broadcast-address,\n          ntp-servers;\n}\n" > /etc/dhcp/dhclient.conf
+
+mkdir -p /etc/linuxigd
+printf "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<root xmlns=\"urn:schemas-upnp-org:device-1-0\">\n<specVersion>\n<major>1</major>\n<minor>0</minor>\n</specVersion>\n<URLBase>http://##URLBASE##:80/</URLBase>\n<device>\n<deviceType>urn:schemas-upnp-org:device:Basic:1</deviceType>\n<friendlyName>Philips hue (##URLBASE##)</friendlyName>\n<manufacturer>Royal Philips Electronics</manufacturer>\n<manufacturerURL>http://www.philips.com</manufacturerURL>\n<modelDescription>Philips hue Personal Wireless Lighting</modelDescription>\n<modelName>Philips hue bridge 2015</modelName>\n<modelNumber>BSB002</modelNumber>\n<modelURL>http://www.meethue.com</modelURL>\n<serialNumber>0017884d130b</serialNumber>\n<UDN>uuid:2f402f80-da50-11e1-9b23-0017884d130b</UDN>\n</device>\n</root>" > /etc/linuxigd/description.xml
+
+dhclient eth0
+sleep 1
+sed -i "s/##URLBASE##/$(hostname -I | awk '{print $1}')/g" /etc/linuxigd/description.xml
+sleep 5
+# upnpd not available in Kathara; serve UPnP XML via HTTP instead
+cd /etc/linuxigd && python3 -m http.server 8647 &

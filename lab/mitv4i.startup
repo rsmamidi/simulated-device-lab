@@ -1,0 +1,7 @@
+# Bonjour: type and instance name from a real capture; port is a guess.
+# mdns-service: _sensy-remote._tcp 6095 "MiTV4I"
+ip link set eth0 address 80:5E:4F:BF:E6:EF
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send dhcp-client-identifier 80:5E:4F:BF:E6:EF;\n  send vendor-class-identifier \"android-dhcp-6.0.1\";\n  send host-name \"MiTV4I-d32acb161fcc7218\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          routers,\n          domain-name-servers,\n          domain-name,\n          interface-mtu,\n          broadcast-address,\n          dhcp-lease-time,\n          dhcp-renewal-time,\n          dhcp-rebinding-time;\n}\n" > /etc/dhcp/dhclient.conf
+
+dhclient eth0

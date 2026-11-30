@@ -1,0 +1,11 @@
+ip link set eth0 address 08:A6:BC:C7:EC:F1
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send dhcp-client-identifier 08:A6:BC:C7:EC:F1;\n  send vendor-class-identifier \"android-dhcp-7.1.2\";\n  send host-name \"amazon-472f02ff6\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          routers,\n          domain-name-servers,\n          domain-name,\n          interface-mtu,\n          broadcast-address,\n          dhcp-lease-time,\n          dhcp-renewal-time,\n          dhcp-rebinding-time;\n}\n" > /etc/dhcp/dhclient.conf
+
+mkdir -p /etc/linuxigd
+printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?><root xmlns=\"urn:schemas-upnp-org:device-1-0\"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>urn:dial-multiscreen-org:device:dial:1</deviceType><friendlyName>Bedroom Fire TV</friendlyName><manufacturer>Amazon</manufacturer><modelName>AFTMM</modelName><UDN>uuid:9af3d2b0-94a0-2317-0000-000079c27f61</UDN></device></root>" > /etc/linuxigd/gatedesc.xml
+
+dhclient eth0
+sleep 5
+# upnpd not available in Kathara; serve UPnP XML via HTTP instead
+cd /etc/linuxigd && python3 -m http.server 8647 &

@@ -1,0 +1,37 @@
+# macbookairm4 — Apple MacBook Air 13-inch (M4), macOS 15
+# DHCP fingerprint: real MACOS DHCP request list. MAC OUI is the real vendor prefix.
+# Bonjour: best guess (no capture): companion-link, AirPlay Receiver (on by default since macOS 12, ports
+#   5000/7000). AirPlay features/srcvers and rp* values are guesses.
+# mdns-model: Mac16,12 "MacBook Air"
+# mdns-service: _companion-link._tcp 49152 rpMac=1;rpHN=83360916fdcb;rpFl=0x20000;rpHA=2c754a8f4a39;rpVr=600.43;rpAD=55f641fea8e8;rpHI=736b821005ae;rpBA=A4:5E:31:83:25:33
+# mdns-service: _airplay._tcp 7000 acl=0;deviceid={mac};features=0x4A7FCA00,0xBC354BD0;flags=0x4;model=Mac16,12;protovers=1.1;srcvers=845.5.1;vv=2
+# mdns-service: _raop._tcp 7000 "{MAC}@MacBook Air" cn=0,1,2,3;da=true;et=0,3,5;ft=0x4A7FCA00,0xBC354BD0;sf=0x4;md=0,1,2;am=Mac16,12;tp=UDP;vn=65537;vs=845.5.1;ov=15.3;vv=2
+ip link set eth0 address F4:0F:24:83:36:09
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:f4:0f:24:83:36:09;
+  send host-name "MacBook-Air";
+  request subnet-mask, sit-rfc3442, routers, domain-name-servers, domain-name, sit-v6only, sit-captive, domain-search, sit-wpad, sit-ldap, netbios-name-servers, netbios-node-type;
+}
+CONF
+dhclient eth0
+
+cat > /root/tcpstub.py <<'PY'
+# accept-and-close listener so port scanners see these ports as open
+import socket, sys, threading
+def serve(p):
+    s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+    s.bind(("",p)); s.listen(16)
+    while True:
+        c,_=s.accept(); c.close()
+for p in sys.argv[1:]: threading.Thread(target=serve,args=(int(p),),daemon=True).start()
+threading.Event().wait()
+PY
+python3 /root/tcpstub.py 5000 7000 &   # AirPlay receiver ports

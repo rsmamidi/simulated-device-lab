@@ -1,0 +1,5 @@
+ip link set eth0 address 14:07:08:5C:70:CF
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send dhcp-client-identifier 14:07:08:5C:70:CF;\n  send vendor-class-identifier \"udhcp 1.20.2\";\n  send host-name \"dgiot\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          routers,\n          domain-name-servers,\n          host-name,\n          domain-name,\n          broadcast-address,\n          ntp-servers;\n}\n" > /etc/dhcp/dhclient.conf
+
+dhclient eth0

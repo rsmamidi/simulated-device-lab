@@ -1,0 +1,5 @@
+ip link set eth0 address AC:84:C6:1A:3D:D7
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send vendor-class-identifier \"EMLAB\";\n  send dhcp-client-identifier AC:84:C6:1A:3D:D7;\n  send host-name \"HS100\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          time-offset,\n          routers,\n          domain-name-servers;\n}\n" > /etc/dhcp/dhclient.conf
+
+dhclient eth0

@@ -1,0 +1,68 @@
+# qnapts251 — QNAP TS-251 NAS, Apache 2.4.49
+# CVE-2021-41773 (Apache 2.4.49 path traversal / RCE). Banner-only mock: static pages, no traversal.
+# DHCP fingerprint: approximate UDHCP-style DHCP request list. MAC OUI is the real vendor prefix.
+# probe: netbios name=NAS-TS251;group=NAS;zero-mac=1
+# probe: tls port=443;cn=QNAP NAS;org=QNAP Systems Inc.;server=Apache/2.4.49 (Unix);title=QTS
+# upnp: 49152 description.xml /var/www/upnp/description.xml Linux/4.2.8, UPnP/1.0, Portable SDK for UPnP devices/1.6.22
+# UPnP: basic NAS device, model only (no QTS version). CVE comes from the Apache banner on 8080.
+#   Best-guess values; the libupnp version in SERVER may match libupnp CVEs in your database.
+# Bonjour: best guess (no capture): QTS advertises web UI, SMB and _qdiscover (with the QTS version).
+# mdns-service: _http._tcp 8080 path=/
+# mdns-service: _smb._tcp 445
+# mdns-service: _qdiscover._tcp 8080 accessType=http;accessPort=8080;model=TS-X51;displayModel=TS-251;fwVer=4.5.4;fwBuildNum=20210630;serialNum=Q164I12345
+ip link set eth0 address 24:5E:BE:2B:F7:DB
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:24:5e:be:2b:f7:db;
+  send host-name "NAS-TS251";
+  send vendor-class-identifier "udhcp 1.20.2";
+  request subnet-mask, routers, domain-name-servers, host-name, domain-name, broadcast-address, ntp-servers;
+}
+CONF
+dhclient eth0
+
+cat > /root/bsrv.py <<'PY'
+import sys, os, http.server, socketserver
+port=int(sys.argv[1]); server=sys.argv[2]; root=sys.argv[3]; os.chdir(root)
+class H(http.server.SimpleHTTPRequestHandler):
+    server_version=server; sys_version=""
+    def log_message(self,*a): pass
+socketserver.ThreadingTCPServer.allow_reuse_address=True
+with socketserver.ThreadingTCPServer(("",port),H) as s: s.serve_forever()
+PY
+mkdir -p /var/www/qts
+cat > /var/www/qts/index.html <<'EOF'
+<html><head><title>QTS</title></head><body>QNAP Turbo NAS</body></html>
+EOF
+python3 /root/bsrv.py 8080 "Apache/2.4.49 (Unix)" /var/www/qts &
+
+# UPnP description (SSDP is sent by announce.py from the "# upnp:" line above)
+mkdir -p /var/www/upnp
+cat > /var/www/upnp/description.xml <<'EOF'
+<?xml version="1.0"?>
+<root xmlns="urn:schemas-upnp-org:device-1-0">
+<specVersion><major>1</major><minor>0</minor></specVersion>
+<device>
+<deviceType>urn:schemas-upnp-org:device:Basic:1</deviceType>
+<friendlyName>NAS-TS251</friendlyName>
+<manufacturer>QNAP Systems, Inc.</manufacturer>
+<manufacturerURL>http://www.qnap.com</manufacturerURL>
+<modelDescription>QNAP Turbo NAS</modelDescription>
+<modelName>TS-251</modelName>
+<modelNumber>TS-251</modelNumber>
+<modelURL>http://www.qnap.com</modelURL>
+<serialNumber>Q164I12345</serialNumber>
+<UDN>uuid:2b5e7f3a-1d8c-4e2f-9a6b-245ebe2bf7db</UDN>
+
+<presentationURL>http://NAS-TS251:8080/</presentationURL>
+</device>
+</root>
+EOF
+python3 /root/bsrv.py 49152 "Linux/4.2.8, UPnP/1.0, Portable SDK for UPnP devices/1.6.22" /var/www/upnp &

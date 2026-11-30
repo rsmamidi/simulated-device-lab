@@ -1,0 +1,9 @@
+# probe: tls port=8009;http=0;cn=9c4e1b27-3a6d-4f08-b5e2-7d19a0c3f6b4
+# probe: tls port=8443;status=404;cn=9c4e1b27-3a6d-4f08-b5e2-7d19a0c3f6b4
+# Bonjour: best guess (no capture): Cast TXT layout as real Cast devices; id = this device's cert id.
+# mdns-service: _googlecast._tcp 8009 "Google-Home-9c4e1b273a6d4f08b5e27d19a0c3f6b4" id=9c4e1b273a6d4f08b5e27d19a0c3f6b4;cd=972ea3f8bba0972ea3f8bba091809e6b618a;rm=;ve=05;md=Google Home;ic=/setup/icon.png;fn=Kitchen speaker;ca=2052;st=0;bs=FA8FCA348bb4;nf=1;rs=
+ip link set eth0 address 48:D6:D5:97:56:02
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send vendor-class-identifier \"dhcpcd-5.2.10:Linux-3.8.13+:armv7l:Marvell Berlin SoC (Flattened Device Tree)\";\n  send host-name \"Google-Home\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          static-routes,\n          routers,\n          domain-name-servers,\n          domain-name,\n          broadcast-address,\n          dhcp-lease-time,\n          dhcp-renewal-time,\n          dhcp-rebinding-time;\n}\n" > /etc/dhcp/dhclient.conf
+
+dhclient eth0

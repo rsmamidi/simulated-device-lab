@@ -1,0 +1,18 @@
+# echodotmax — Amazon Echo Dot Max (2025, Alexa+)
+# DHCP fingerprint: approximate LWIP-style DHCP request list. MAC OUI is the real vendor prefix.
+ip link set eth0 address 0C:47:C9:53:41:91
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:0c:47:c9:53:41:91;
+  send host-name "amazon-5d93c1a2e";
+  request subnet-mask, routers, broadcast-address, domain-name-servers;
+}
+CONF
+dhclient eth0

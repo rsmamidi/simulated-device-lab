@@ -1,0 +1,59 @@
+# hpofficejet9135 — HP OfficeJet Pro 9135e all-in-one printer
+# DHCP fingerprint: approximate LWIP-style DHCP request list. MAC OUI is the real vendor prefix.
+# probe: snmp community=public;sysDescr=HP ETHERNET MULTI-ENVIRONMENT,ROM none,JETDIRECT,JD153,EEPROM 2412A;sysObjectID=1.3.6.1.4.1.11.2.3.9.1;sysName=HP-OfficeJet-Pro-9135e;1.3.6.1.2.1.25.3.2.1.3.1=HP OfficeJet Pro 9130b series
+# probe: pjl id=HP OfficeJet Pro 9130b series;firmware=2412A
+# probe: ipp make-model=HP OfficeJet Pro 9130b series;name=HP OfficeJet Pro 9130b series;device-id=MFG:HP\;MDL:OfficeJet Pro 9130b series\;CMD:PCL3GUI,PJL,Automatic,JPEG,PDF,URF,DW-PCL,PCLM,AppleRaster,PWGRaster\;CLS:PRINTER\;DES:4U561B\;CID:HPIJVIPAV10\;;firmware=2412A;server=HP HTTP Server\; HP OfficeJet Pro 9130b series - 4U561B
+# probe: wsd types=wsdp:Device wprt:PrintDeviceType wscn:ScanDeviceType;xaddrs=http://{ip}:3911/
+# probe: tls port=443;cn=HP-OfficeJet-Pro-9135e;org=HP;server=HP HTTP Server\; HP OfficeJet Pro 9130b series - 4U561B;title=HP OfficeJet Pro 9130b series
+# Bonjour: HP layout (types, instance "[last 3 MAC bytes]", TXT keys) copied from a real HP capture
+#   (DeskJet 2600 in cic_result_46devices.txt); 9130b values (pdl/URF/duplex/fax) are best guesses.
+# mdns-service: _http._tcp 80 "HP OfficeJet Pro 9130b series [{mac6}]"
+# mdns-service: _ipp._tcp 631 "HP OfficeJet Pro 9130b series [{mac6}]" txtvers=1;qtotal=1;pdl=application/vnd.hp-PCL,image/jpeg,application/PCLm,image/urf,image/pwg-raster,application/pdf;PaperMax=legal-A4;kind=document,envelope,photo,postcard;URF=CP1,MT1-2-8-9-10-11,PQ3-4-5,RS300-600,SRGB24,OB9,OFU0,W8-16,DEVW8-16,DEVRGB24-48,ADOBERGB24-48,DM3,FN3,IS1,V1.4;rp=ipp/print;ty=HP OfficeJet Pro 9130b series;product=(HP OfficeJet Pro 9130b series);usb_MFG=HP;usb_MDL=OfficeJet Pro 9130b series;priority=20;mac={macl};adminurl=http://HP{MAC}.local./#hId-pgAirPrint;note=;mopria-certified=2.0;UUID=633c0925-4465-e4a1-9f5b-44a2b3b9e1ec;Color=T;Duplex=T;Scan=T;Fax=T;TLS=1.2
+# mdns-service: _ipps._tcp 443 "HP OfficeJet Pro 9130b series [{mac6}]" txtvers=1;qtotal=1;pdl=application/vnd.hp-PCL,image/jpeg,application/PCLm,image/urf,image/pwg-raster,application/pdf;PaperMax=legal-A4;kind=document,envelope,photo,postcard;URF=CP1,MT1-2-8-9-10-11,PQ3-4-5,RS300-600,SRGB24,OB9,OFU0,W8-16,DEVW8-16,DEVRGB24-48,ADOBERGB24-48,DM3,FN3,IS1,V1.4;rp=ipp/print;ty=HP OfficeJet Pro 9130b series;product=(HP OfficeJet Pro 9130b series);usb_MFG=HP;usb_MDL=OfficeJet Pro 9130b series;priority=30;mac={macl};adminurl=http://HP{MAC}.local./#hId-pgAirPrint;note=;mopria-certified=2.0;UUID=633c0925-4465-e4a1-9f5b-44a2b3b9e1ec;Color=T;Duplex=T;Scan=T;Fax=T;TLS=1.2
+# mdns-service: _pdl-datastream._tcp 9100 "HP OfficeJet Pro 9130b series [{mac6}]" txtvers=1;qtotal=1;pdl=application/vnd.hp-PCL,image/jpeg,application/PCLm,image/urf,image/pwg-raster,application/pdf;PaperMax=legal-A4;kind=document,envelope,photo,postcard;URF=CP1,MT1-2-8-9-10-11,PQ3-4-5,RS300-600,SRGB24,OB9,OFU0,W8-16,DEVW8-16,DEVRGB24-48,ADOBERGB24-48,DM3,FN3,IS1,V1.4;ty=HP OfficeJet Pro 9130b series;product=(HP OfficeJet Pro 9130b series);usb_MFG=HP;usb_MDL=OfficeJet Pro 9130b series;priority=40;mac={macl};adminurl=http://HP{MAC}.local./#hId-pgAirPrint;note=;mopria-certified=2.0;UUID=633c0925-4465-e4a1-9f5b-44a2b3b9e1ec;Color=T;Duplex=T;Scan=T;Fax=T
+# mdns-service: _privet._tcp 80 "HP OfficeJet Pro 9130b series [{mac6}]" txtvers=1;ty=HP OfficeJet Pro 9130b series [{mac6}];note=;url=https://www.google.com/cloudprint;type=printer;id=;cs=offline
+# mdns-service: _uscan._tcp 8080 "HP OfficeJet Pro 9130b series [{mac6}]" txtvers=1;vers=2.63;pdl=application/octet-stream,application/pdf,image/jpeg;ty=HP OfficeJet Pro 9130b series;adminurl=http://HP{MAC}.local.;note=;UUID=633c0925-4465-e4a1-9f5b-44a2b3b9e1ec;representation=images/printer.png;rs=eSCL;cs=binary,color,grayscale;is=platen,adf;duplex=T
+# mdns-service: _uscans._tcp 443 "HP OfficeJet Pro 9130b series [{mac6}]" txtvers=1;vers=2.63;pdl=application/octet-stream,application/pdf,image/jpeg;ty=HP OfficeJet Pro 9130b series;adminurl=http://HP{MAC}.local.;note=;UUID=633c0925-4465-e4a1-9f5b-44a2b3b9e1ec;representation=images/printer.png;rs=eSCL;cs=binary,color,grayscale;is=platen,adf;duplex=T
+ip link set eth0 address 3C:D9:2B:6B:BB:0F
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:3c:d9:2b:6b:bb:0f;
+  send host-name "HP-OfficeJet-Pro-9135e";
+  request subnet-mask, routers, broadcast-address, domain-name-servers;
+}
+CONF
+dhclient eth0
+
+cat > /root/bsrv.py <<'PY'
+import sys, os, http.server, socketserver
+port=int(sys.argv[1]); server=sys.argv[2]; root=sys.argv[3]; os.chdir(root)
+class H(http.server.SimpleHTTPRequestHandler):
+    server_version=server; sys_version=""
+    def log_message(self,*a): pass
+socketserver.ThreadingTCPServer.allow_reuse_address=True
+with socketserver.ThreadingTCPServer(("",port),H) as s: s.serve_forever()
+PY
+cat > /root/tcpstub.py <<'PY'
+# accept-and-close listener so port scanners see these ports as open
+import socket, sys, threading
+def serve(p):
+    s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+    s.bind(("",p)); s.listen(16)
+    while True:
+        c,_=s.accept(); c.close()
+for p in sys.argv[1:]: threading.Thread(target=serve,args=(int(p),),daemon=True).start()
+threading.Event().wait()
+PY
+mkdir -p /var/www/hp
+cat > /var/www/hp/index.html <<'EOF'
+<html><head><title>HP OfficeJet Pro 9130b series</title></head><body>Embedded Web Server</body></html>
+EOF
+python3 /root/bsrv.py 80 "HP HTTP Server; HP OfficeJet Pro 9130b series - 4U561B" /var/www/hp &
+python3 /root/tcpstub.py 631 9100 &   # IPP, raw JetDirect

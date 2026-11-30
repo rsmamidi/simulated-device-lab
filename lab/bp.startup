@@ -1,0 +1,3 @@
+ip link set eth0 address CC:D4:A1:16:11:1F
+
+dhclient eth0

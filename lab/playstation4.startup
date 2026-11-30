@@ -1,0 +1,7 @@
+# Bonjour: from a real capture (Spotify Connect); port is a guess.
+# mdns-service: _spotify-connect._tcp 49160 "SpZc-B708F9" CPath=/spConn
+ip link set eth0 address E8:D8:19:12:36:BF
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send dhcp-client-identifier E8:D8:19:12:36:BF;\n  send vendor-class-identifier \"PS4\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          routers,\n          domain-name,\n          domain-name-servers;\n}\n" > /etc/dhcp/dhclient.conf
+
+dhclient eth0

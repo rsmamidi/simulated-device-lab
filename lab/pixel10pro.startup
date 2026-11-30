@@ -1,0 +1,19 @@
+# pixel10pro — Google Pixel 10 Pro, Android 16
+# DHCP fingerprint: real ANDROID DHCP request list. MAC OUI is the real vendor prefix.
+ip link set eth0 address 3C:28:6D:48:1C:EC
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:3c:28:6d:48:1c:ec;
+  send host-name "Pixel-10-Pro";
+  send vendor-class-identifier "android-dhcp-16";
+  request subnet-mask, routers, domain-name-servers, domain-name, interface-mtu, broadcast-address, dhcp-lease-time, dhcp-renewal-time, dhcp-rebinding-time, vendor-encapsulated-options, sit-captive, sit-v6only;
+}
+CONF
+dhclient eth0

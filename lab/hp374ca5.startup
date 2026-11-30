@@ -1,0 +1,16 @@
+# hp374ca5 — HP inkjet all-in-one printer (default hostname HP + last 3 MAC bytes, TTL=255)
+# Probes answer as an HP Officejet Pro 8610 (A7F64A): SNMP, PJL, IPP, WS-Discovery, EWS on 80/443.
+# Kept as Officejet Pro 8610 on purpose (user decision 2026-11-20), although the real capture at this
+#   MAC shows an HP DeskJet 2600 series. No Bonjour lines: the captured Bonjour belongs to the DeskJet.
+# probe: snmp community=public;sysDescr=HP ETHERNET MULTI-ENVIRONMENT,ROM none,JETDIRECT,JD153,EEPROM FDP1CN1547AR;sysObjectID=1.3.6.1.4.1.11.2.3.9.1;sysName=HP374CA5;1.3.6.1.2.1.25.3.2.1.3.1=HP Officejet Pro 8610
+# probe: pjl id=HP Officejet Pro 8610;firmware=FDP1CN1547AR
+# probe: ipp make-model=HP Officejet Pro 8610;name=HP Officejet Pro 8610;device-id=MFG:HP\;MDL:Officejet Pro 8610\;CMD:PCL3GUI,PJL,Automatic,JPEG,PDF,DW-PCL,AppleRaster,PWGRaster\;CLS:PRINTER\;DES:A7F64A\;CID:HPIJVIPAV6\;;firmware=FDP1CN1547AR;server=HP HTTP Server\; HP Officejet Pro 8610 - A7F64A
+# probe: wsd types=wsdp:Device wprt:PrintDeviceType wscn:ScanDeviceType;xaddrs=http://{ip}:3911/
+# probe: http port=80;server=HP HTTP Server\; HP Officejet Pro 8610 - A7F64A;title=HP Officejet Pro 8610
+# probe: tls port=443;cn=HP374CA5;org=HP;server=HP HTTP Server\; HP Officejet Pro 8610 - A7F64A;title=HP Officejet Pro 8610
+ip link set eth0 address AC:E2:D3:37:4C:A5
+sysctl net.ipv4.ip_default_ttl=255
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send dhcp-client-identifier AC:E2:D3:37:4C:A5;\n  send host-name \"HP374CA5\";  \n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,          \n          routers,          \n          domain-name-servers,          \n          domain-name;  \n }\n" > /etc/dhcp/dhclient.conf
+
+dhclient eth0

@@ -1,0 +1,5 @@
+ip link set eth0 address F4:84:4C:4A:B6:CF
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send host-name \"F4844C4AB6CF-mysimplelink\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          routers,\n          domain-name-servers;\n}\n" > /etc/dhcp/dhclient.conf
+
+dhclient eth0

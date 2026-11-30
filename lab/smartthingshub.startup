@@ -1,0 +1,11 @@
+# smartthingshub — Samsung SmartThings Hub v3 (fingerprint only)
+ip link set eth0 address D0:52:A8:44:55:66
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier D0:52:A8:44:55:66;
+  send host-name "SmartThings";
+  request subnet-mask, routers, domain-name-servers, host-name, domain-name, broadcast-address, ntp-servers;
+}
+CONF
+dhclient eth0

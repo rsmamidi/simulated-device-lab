@@ -1,0 +1,11 @@
+ip link set eth0 address 24:4C:E3:8C:FD:57
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send vendor-class-identifier \"dhcpcd-5.5.6\";\n  send host-name \"amazon-c90f07b9c\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          static-routes,\n          routers,\n          domain-name-servers,\n          domain-name,\n          interface-mtu,\n          broadcast-address,\n          dhcp-lease-time,\n          dhcp-renewal-time,\n          dhcp-rebinding-time;\n}\n" > /etc/dhcp/dhclient.conf
+
+mkdir -p /etc/linuxigd
+printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?><root xmlns=\"urn:schemas-upnp-org:device-1-0\"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>urn:dial-multiscreen-org:device:dial:1</deviceType><friendlyName>Living Room Fire TV Stick</friendlyName><manufacturer>Amazon</manufacturer><modelName>AFTT</modelName><UDN>uuid:c27683c3-f834-17bb-ffff-ffffd08ac283</UDN></device></root>" > /etc/linuxigd/desc.xml
+
+dhclient eth0
+sleep 5
+# upnpd not available in Kathara; serve UPnP XML via HTTP instead
+cd /etc/linuxigd && python3 -m http.server 8647 &

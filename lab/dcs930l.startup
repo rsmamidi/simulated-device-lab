@@ -1,0 +1,19 @@
+ip link set eth0 address F0:7D:68:0D:A3:7F
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send dhcp-client-identifier F0:7D:68:0D:A3:7F;\n  send host-name \"DCS-930L\";\n  send vendor-class-identifier \"udhcp 1.12.1\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          routers,\n          domain-name-servers,\n          host-name,\n          domain-name,\n          broadcast-address,\n          ntp-servers;\n}\n" > /etc/dhcp/dhclient.conf
+
+useradd admin 2>/dev/null || true
+echo "admin:admin" | chpasswd
+
+mkdir -p /etc/linuxigd
+printf "<?xml version=\"1.0\"?><root xmlns=\"urn:schemas-upnp-org:device-1-0\"><specVersion><major>1</major><minor>0</minor></specVersion><URLBase>http://##URLBASE##:8647</URLBase><device><deviceType>urn:schemas-upnp-org:device:Basic:1.0</deviceType><friendlyName>DCS-930L(##URLBASE##:80)</friendlyName><manufacturer>D-Link</manufacturer><manufacturerURL>http://www.dlink.com</manufacturerURL><modelDescription>Wireless Internet Camera</modelDescription><modelName>DCS-930L</modelName><modelNumber>DCS-930L</modelNumber><modelURL>http://www.dlink.com</modelURL><UDN>uuid:ae67e622-7a66-465e-bab0-f07d680da37F</UDN><UPC/><serviceList><service><serviceType>urn:cellvision:service:Null:1</serviceType><serviceId>urn:cellvision:serviceId:RootNull</serviceId><SCPDURL>/rootService.xml</SCPDURL><controlURL>/rootControl</controlURL><eventSubURL>/rootEvent</eventSubURL></service></serviceList><presentationURL>http://##URLBASE##:80</presentationURL></device></root>" > /etc/linuxigd/gatedesc.xml
+
+dhclient eth0
+sleep 1
+sed -i "s/##URLBASE##/$(hostname -I | awk '{print $1}')/g" /etc/linuxigd/gatedesc.xml
+
+# upnpd not available in Kathara; serve UPnP XML via HTTP instead
+cd /etc/linuxigd && python3 -m http.server 8647 &
+
+service ssh start 2>/dev/null || /etc/init.d/ssh start 2>/dev/null || true
+/usr/sbin/telnetd -l /bin/bash 2>/dev/null || true

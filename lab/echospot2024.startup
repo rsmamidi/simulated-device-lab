@@ -1,0 +1,18 @@
+# echospot2024 — Amazon Echo Spot (2024)
+# DHCP fingerprint: approximate LWIP-style DHCP request list. MAC OUI is the real vendor prefix.
+ip link set eth0 address 74:C2:46:5C:D6:7B
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:74:c2:46:5c:d6:7b;
+  send host-name "amazon-8e21b07f4";
+  request subnet-mask, routers, broadcast-address, domain-name-servers;
+}
+CONF
+dhclient eth0

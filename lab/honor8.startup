@@ -1,0 +1,5 @@
+ip link set eth0 address 44:6E:E5:E5:73:FE
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send vendor-class-identifier \"dhcpcd-5.5.6\";\n  send host-name \"Honor_8\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          static-routes,\n          routers,\n          domain-name-servers,\n          domain-name,\n          interface-mtu,\n          broadcast-address,\n          dhcp-lease-time,\n          dhcp-renewal-time,\n          dhcp-rebinding-time;\n}\n" > /etc/dhcp/dhclient.conf
+
+dhclient eth0

@@ -1,0 +1,12 @@
+# ubiquitiap — Ubiquiti UniFi AP-AC-Lite (fingerprint only)
+ip link set eth0 address 78:8A:20:AA:BB:CC
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 78:8A:20:AA:BB:CC;
+  send host-name "UAP-AC-Lite";
+  send vendor-class-identifier "ubnt";
+  request subnet-mask, routers, domain-name-servers, host-name, domain-name, broadcast-address, ntp-servers, tftp-server-name, bootfile-name;
+}
+CONF
+dhclient eth0

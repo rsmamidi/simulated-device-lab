@@ -1,0 +1,31 @@
+# shellyplus1 — Shelly Plus 1 relay (ESP32). Added device.
+# Bonjour: best guess (no capture): Shelly Gen2 advertises _shelly + _http with gen/app/firmware.
+# mdns-service: _shelly._tcp 80 gen=2;app=Plus1;ver=1.4.4
+# mdns-service: _http._tcp 80
+ip link set eth0 address 24:0A:C4:3B:7E:10
+
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+backoff-cutoff 2;
+initial-interval 1;
+link-timeout 10;
+reboot 0;
+retry 10;
+select-timeout 0;
+timeout 30;
+
+interface "eth0" {
+  send dhcp-client-identifier 24:0A:C4:3B:7E:10;
+  send host-name "shellyplus1-240ac43b7e10";
+
+  request subnet-mask, routers, broadcast-address, domain-name-servers;
+}
+CONF
+
+dhclient eth0
+
+# Shelly Gen2 discovery endpoint: GET /shelly
+mkdir -p /var/www/shelly
+cat > /var/www/shelly/shelly <<'J'
+{"name":null,"id":"shellyplus1-240ac43b7e10","mac":"240AC43B7E10","model":"SNSW-001X16EU","gen":2,"fw_id":"20230912-082019/1.0.3-g6176478","ver":"1.0.3","app":"Plus1","auth_en":false,"auth_domain":null}
+J
+cd /var/www/shelly && python3 -m http.server 80 &

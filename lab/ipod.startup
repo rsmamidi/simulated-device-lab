@@ -1,0 +1,5 @@
+ip link set eth0 address A4:F1:E8:51:7F:FF
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send dhcp-client-identifier A4:F1:E8:51:7F:FF;\n  send host-name \"iPod\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          classless-static-routes,\n          routers,\n          domain-name-servers,\n          domain-name,\n          domain-search;\n}\n" > /etc/dhcp/dhclient.conf
+
+dhclient eth0

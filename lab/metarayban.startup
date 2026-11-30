@@ -1,0 +1,12 @@
+# metarayban — Ray-Ban Meta smart glasses Gen 2 (2024), WiFi for media offload/updates (fingerprint only)
+ip link set eth0 address 8C:DE:52:A1:B2:C3
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 8C:DE:52:A1:B2:C3;
+  send host-name "Ray-Ban-Meta";
+  send vendor-class-identifier "android-dhcp-13";
+  request subnet-mask, routers, domain-name-servers, domain-name, domain-search, ntp-servers;
+}
+CONF
+dhclient eth0

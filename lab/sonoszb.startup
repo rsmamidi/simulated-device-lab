@@ -1,0 +1,13 @@
+ip link set eth0 address 78:28:CA:73:35:C1
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send dhcp-client-identifier 78:28:CA:73:35:C1;\n  send host-name \"SonosZB\";\n  send vendor-class-identifier \"udhcp 0.9.8\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          routers,\n          domain-name-servers,\n          host-name,\n          domain-name,\n          broadcast-address;\n}\n" > /etc/dhcp/dhclient.conf
+
+mkdir -p /etc/linuxigd
+printf "<?xml version=\"1.0\" encoding=\"utf-8\" ?><root xmlns=\"urn:schemas-upnp-org:device-1-0\"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>urn:schemas-upnp-org:device:ZonePlayer:1</deviceType><friendlyName>##URLBASE## - Sonos BOOST</friendlyName><manufacturer>Sonos, Inc.</manufacturer><modelNumber>BR200</modelNumber><modelName>Sonos BOOST</modelName><UDN>uuid:RINCON_7828CA7335C101400</UDN></device></root>" > /etc/linuxigd/gatedesc.xml
+
+dhclient eth0
+sleep 1
+sed -i "s/##URLBASE##/$(hostname -I | awk '{print $1}')/g" /etc/linuxigd/gatedesc.xml
+sleep 5
+# upnpd not available in Kathara; serve UPnP XML via HTTP instead
+cd /etc/linuxigd && python3 -m http.server 8647 &

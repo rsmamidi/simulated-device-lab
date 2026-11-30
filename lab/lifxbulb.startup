@@ -1,0 +1,23 @@
+# lifxbulb — LIFX A19 smart bulb. Added device.
+# Bonjour: best guess (no capture): HomeKit accessory (lightbulb, ci=5).
+# mdns-service: _hap._tcp 80 "LIFX A19 {mac6}" c#=2;ff=0;id=90:AE:39:97:B3:FB;md=LIFX A19;pv=1.1;s#=1;sf=0;ci=5;sh=s5kkBA==
+ip link set eth0 address D0:73:D5:26:B1:07
+
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+backoff-cutoff 2;
+initial-interval 1;
+link-timeout 10;
+reboot 0;
+retry 10;
+select-timeout 0;
+timeout 30;
+
+interface "eth0" {
+  send dhcp-client-identifier D0:73:D5:26:B1:07;
+  send host-name "LIFX";
+
+  request subnet-mask, routers, domain-name-servers;
+}
+CONF
+
+dhclient eth0

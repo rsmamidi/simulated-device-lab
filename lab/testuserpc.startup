@@ -1,0 +1,8 @@
+# testuserpc — Windows PC (testuser-PC)
+# DHCP fingerprint: Windows client, option 60 vendor class "MSFT 5.0" (sent by every Windows since 2000).
+# probe: netbios name=TESTUSER-PC;group=WORKGROUP;llmnr=1
+ip link set eth0 address 3C:A9:F4:0E:A1:E4
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {\n  send host-name \"testuser-PC\";  \n  send vendor-class-identifier \"MSFT 5.0\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          broadcast-address,\n\t  time-offset,\n          routers,\n          domain-name,\n          domain-name-servers,\n          domain-search,\n          host-name,\n          netbios-name-servers,\n          netbios-scope,\n          classless-static-routes,\n          ntp-servers;  \n }\n" > /etc/dhcp/dhclient.conf
+
+dhclient eth0

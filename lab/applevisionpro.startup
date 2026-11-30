@@ -1,0 +1,15 @@
+# applevisionpro — Apple Vision Pro, visionOS 2 (2024) (fingerprint only)
+# Bonjour: best guess (no capture): companion-link + rdlink; rp* values are guesses.
+# mdns-model: RealityDevice14,1 "Apple Vision Pro"
+# mdns-service: _companion-link._tcp 49152 rpMac=0;rpHN=c3527e1386f1;rpFl=0x20000;rpHA=27b103dbf21c;rpVr=600.43;rpAD=ad22b75d1ac2;rpHI=213f9a545fd3;rpBA=9E:F5:2C:06:94:1F
+# mdns-service: _rdlink._tcp 49153 rpBA=9E:F5:2C:06:94:1F;rpAD=ad22b75d1ac2;rpVr=600.43;rpHI=213f9a545fd3;rpHN=c3527e1386f1
+ip link set eth0 address A8:8E:24:4F:1A:7C
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier A8:8E:24:4F:1A:7C;
+  send host-name "Vision-Pro";
+  request subnet-mask, classless-static-routes, routers, domain-name-servers, domain-name, domain-search, ntp-servers;
+}
+CONF
+dhclient eth0

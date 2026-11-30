@@ -1,0 +1,19 @@
+# galaxys25ultra — Samsung Galaxy S25 Ultra, One UI 7 / Android 15
+# DHCP fingerprint: real ANDROID DHCP request list. MAC OUI is the real vendor prefix.
+ip link set eth0 address 5C:0A:5B:DC:01:C5
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:5c:0a:5b:dc:01:c5;
+  send host-name "Galaxy-S25-Ultra";
+  send vendor-class-identifier "android-dhcp-15";
+  request subnet-mask, routers, domain-name-servers, domain-name, interface-mtu, broadcast-address, dhcp-lease-time, dhcp-renewal-time, dhcp-rebinding-time, vendor-encapsulated-options, sit-captive, sit-v6only;
+}
+CONF
+dhclient eth0

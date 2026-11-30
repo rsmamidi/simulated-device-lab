@@ -1,0 +1,19 @@
+# echoshow8g3 — Amazon Echo Show 8 (3rd gen, 2023)
+# DHCP fingerprint: real ANDROID DHCP request list. MAC OUI is the real vendor prefix.
+ip link set eth0 address F0:F0:A4:CE:D6:57
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:f0:f0:a4:ce:d6:57;
+  send host-name "amazon-3f9a1c2d7";
+  send vendor-class-identifier "android-dhcp-11";
+  request subnet-mask, routers, domain-name-servers, domain-name, interface-mtu, broadcast-address, dhcp-lease-time, dhcp-renewal-time, dhcp-rebinding-time, vendor-encapsulated-options, sit-captive, sit-v6only;
+}
+CONF
+dhclient eth0

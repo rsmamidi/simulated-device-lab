@@ -1,0 +1,8 @@
+# Bonjour: from a real capture of this camera (D-Link _dcp: firmware in fw_ver); ports are a guess.
+# mdns-service: _dcp._tcp 80 "DCS-P6000LH-82EC" mac=B0C5544782EC;model=DCS-P6000LH;hw_ver=A1;fw_ver=1.03.03;md_ver=3.3.6-b04;md_id=37153292;version=2.0;reg_st=1;mmp=8081
+# mdns-service: _http._tcp 80 "DCS-P6000LH-82EC"
+ip link set eth0 address B0:C5:54:47:82:EC
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send dhcp-client-identifier B0:C5:54:47:82:EC;\n  send vendor-class-identifier \"udhcp 1.22.1\";\n  send host-name \"DCS-P6000LH\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          routers,\n          domain-name-servers,\n          host-name,\n          domain-name,\n          broadcast-address,\n          ntp-servers;\n}\n" > /etc/dhcp/dhclient.conf
+
+dhclient eth0

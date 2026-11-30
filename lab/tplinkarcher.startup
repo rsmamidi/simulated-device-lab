@@ -1,0 +1,63 @@
+# tplinkarcher — TP-Link Archer AX21 (AX1800), firmware 1.1.4 Build 20220217
+# CVE-2023-1389 (country-form unauth command injection). Banner-only mock.
+# probe: tls port=443;cn=tplinkwifi.net;org=TP-LINK;server=Router Webserver;title=Archer AX21
+# upnp: 1900 igd.xml /var/www/upnp/igd.xml Linux/4.1.52 UPnP/1.0 Archer AX21/1.0
+# UPnP: IGD on TCP 1900 at /igd.xml. Format copied from a real TP-Link router (Archer C6 capture:
+#   SERVER "<OS> UPnP/1.0 <model>/<hw ver>", modelNumber = hardware version, no firmware). OS string is a guess.
+ip link set eth0 address 5C:A6:E6:44:55:66
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+timeout 30;
+interface "eth0" { send dhcp-client-identifier 5C:A6:E6:44:55:66; send host-name "Archer-AX21"; request subnet-mask, routers, domain-name-servers, host-name; }
+CONF
+dhclient eth0
+
+cat > /root/bsrv.py <<'PY'
+import sys, os, http.server, socketserver
+port=int(sys.argv[1]); server=sys.argv[2]; root=sys.argv[3]; os.chdir(root)
+class H(http.server.SimpleHTTPRequestHandler):
+    server_version=server; sys_version=""
+    def log_message(self,*a): pass
+socketserver.ThreadingTCPServer.allow_reuse_address=True
+with socketserver.ThreadingTCPServer(("",port),H) as s: s.serve_forever()
+PY
+
+mkdir -p /var/www/archer
+echo '<html><head><title>Archer AX21</title></head><body>TP-Link Archer AX21 Firmware 1.1.4 Build 20220217</body></html>' > /var/www/archer/index.html
+python3 /root/bsrv.py 80 "Router Webserver" /var/www/archer &
+
+# UPnP description (SSDP is sent by announce.py from the "# upnp:" line above)
+mkdir -p /var/www/upnp
+cat > /var/www/upnp/igd.xml <<'EOF'
+<?xml version="1.0"?>
+<root xmlns="urn:schemas-upnp-org:device-1-0">
+<specVersion><major>1</major><minor>0</minor></specVersion>
+<device>
+<deviceType>urn:schemas-upnp-org:device:InternetGatewayDevice:1</deviceType>
+<friendlyName>Archer AX21</friendlyName>
+<manufacturer>TP-Link</manufacturer>
+<manufacturerURL>http://www.tp-link.com</manufacturerURL>
+<modelDescription>AX1800 Dual-Band Wi-Fi 6 Router</modelDescription>
+<modelName>Archer AX21</modelName>
+<modelNumber>1.0</modelNumber>
+<modelURL>http://www.tp-link.com</modelURL>
+<serialNumber>5CA6E6445566</serialNumber>
+<UDN>uuid:9f0865b3-f5da-4ad5-85b7-5ca6e6445566-0001</UDN>
+<serviceList><service><serviceType>urn:schemas-upnp-org:service:Layer3Forwarding:1</serviceType><serviceId>urn:upnp-org:serviceId:L3Forwarding1</serviceId><SCPDURL>/L3F.xml</SCPDURL><controlURL>/ctl/L3F</controlURL><eventSubURL>/evt/L3F</eventSubURL></service></serviceList>
+<deviceList><device>
+<deviceType>urn:schemas-upnp-org:device:WANDevice:1</deviceType>
+<friendlyName>WANDevice</friendlyName><manufacturer>TP-Link</manufacturer><modelName>Archer AX21</modelName><modelNumber>1.0</modelNumber>
+<UDN>uuid:9f0865b3-f5da-4ad5-85b7-5ca6e6445566-0002</UDN>
+<serviceList><service><serviceType>urn:schemas-upnp-org:service:WANCommonInterfaceConfig:1</serviceType><serviceId>urn:upnp-org:serviceId:WANCommonIFC1</serviceId><SCPDURL>/WANCfg.xml</SCPDURL><controlURL>/ctl/CmnIfCfg</controlURL><eventSubURL>/evt/CmnIfCfg</eventSubURL></service></serviceList>
+<deviceList><device>
+<deviceType>urn:schemas-upnp-org:device:WANConnectionDevice:1</deviceType>
+<friendlyName>WANConnectionDevice</friendlyName><manufacturer>TP-Link</manufacturer><modelName>Archer AX21</modelName><modelNumber>1.0</modelNumber>
+<UDN>uuid:9f0865b3-f5da-4ad5-85b7-5ca6e6445566-0003</UDN>
+<serviceList><service><serviceType>urn:schemas-upnp-org:service:WANIPConnection:1</serviceType><serviceId>urn:upnp-org:serviceId:WANIPConn1</serviceId><SCPDURL>/WANIPCn.xml</SCPDURL><controlURL>/ctl/IPConn</controlURL><eventSubURL>/evt/IPConn</eventSubURL></service></serviceList>
+</device></deviceList>
+</device></deviceList>
+<presentationURL>http://##URLBASE##:80</presentationURL>
+</device>
+</root>
+EOF
+sed -i "s/##URLBASE##/$(hostname -I | awk '{print $1}')/g" /var/www/upnp/igd.xml
+python3 /root/bsrv.py 1900 "Linux/4.1.52 UPnP/1.0 Archer AX21/1.0" /var/www/upnp &

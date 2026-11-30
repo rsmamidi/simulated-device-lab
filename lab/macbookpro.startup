@@ -1,0 +1,5 @@
+ip link set eth0 address A4:D1:8C:65:88:EF
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send dhcp-client-identifier A4:D1:8C:65:88:EF;\n  send host-name \"MacBook-Pro\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          classless-static-routes,\n          routers,\n          domain-name-servers,\n          domain-name,\n          domain-search,\n          netbios-name-servers,\n          netbios-node-type;\n}\n" > /etc/dhcp/dhclient.conf
+
+dhclient eth0

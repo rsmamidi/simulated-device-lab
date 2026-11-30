@@ -1,0 +1,19 @@
+# kindlecolorsoft — Amazon Kindle Colorsoft (2024)
+# DHCP fingerprint: approximate UDHCP-style DHCP request list. MAC OUI is the real vendor prefix.
+ip link set eth0 address 68:54:FD:CE:FB:4E
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:68:54:fd:ce:fb:4e;
+  send host-name "kindle-colorsoft";
+  send vendor-class-identifier "udhcp 1.31.1";
+  request subnet-mask, routers, domain-name-servers, host-name, domain-name, broadcast-address, ntp-servers;
+}
+CONF
+dhclient eth0

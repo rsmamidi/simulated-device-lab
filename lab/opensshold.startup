@@ -1,0 +1,23 @@
+# opensshold — emits SSH-2.0-OpenSSH_7.2 banner on tcp/22
+# Matches CVE-2016-6210 (user enumeration). The catalog range ends at 7.2 (inclusive, no p-suffix).
+# Banner-only, no real SSH.
+ip link set eth0 address 00:25:90:66:77:88
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+timeout 30;
+interface "eth0" { send dhcp-client-identifier 00:25:90:66:77:88; send host-name "linux-server"; request subnet-mask, routers, domain-name-servers, host-name; }
+CONF
+dhclient eth0
+
+cat > /root/sshbanner.py <<'PY'
+import socket, threading
+banner=b"SSH-2.0-OpenSSH_7.2 Debian-5\r\n"
+s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+s.bind(("",22)); s.listen(16)
+def h(c):
+    try: c.sendall(banner); c.recv(1024)
+    except: pass
+    finally: c.close()
+while True:
+    c,_=s.accept(); threading.Thread(target=h,args=(c,),daemon=True).start()
+PY
+python3 /root/sshbanner.py &

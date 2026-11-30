@@ -1,0 +1,37 @@
+# lgoledc4 — LG OLED evo C4 TV (2024), webOS 24
+# DHCP fingerprint: approximate UDHCP-style DHCP request list. MAC OUI is the real vendor prefix.
+# probe: tls port=3001;http=0;cn=LGwebOSTV;org=LG Electronics Inc.
+# Bonjour: best guess (no capture): AirPlay 2 + HomeKit (both built into LG webOS TVs).
+# mdns-service: _airplay._tcp 7000 "[LG] webOS TV OLED55C4PUA" acl=0;deviceid={mac};features=0x7F8AD0,0x38BCB46;flags=0x244;manufacturer=LG Electronics;model=OLED55C4PUA;protovers=1.1;srcvers=377.40.00;vv=2
+# mdns-service: _raop._tcp 7000 "{MAC}@[LG] webOS TV OLED55C4PUA" am=OLED55C4PUA;cn=0,1;da=true;et=0,4;ft=0x7F8AD0,0x38BCB46;md=0,1,2;sf=0x244;tp=UDP;vn=65537;vs=377.40.00;vv=2
+# mdns-service: _hap._tcp 51827 "[LG] webOS TV OLED55C4PUA" c#=2;ff=2;id=B2:38:6F:B1:CC:51;md=OLED55C4PUA;pv=1.1;s#=1;sf=0;ci=31;sh=4i8muQ==
+ip link set eth0 address A8:23:FE:8B:43:23
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:a8:23:fe:8b:43:23;
+  send host-name "LGwebOSTV";
+  send vendor-class-identifier "udhcp 1.31.1";
+  request subnet-mask, routers, domain-name-servers, host-name, domain-name, broadcast-address, ntp-servers;
+}
+CONF
+dhclient eth0
+
+cat > /root/tcpstub.py <<'PY'
+# accept-and-close listener so port scanners see these ports as open
+import socket, sys, threading
+def serve(p):
+    s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+    s.bind(("",p)); s.listen(16)
+    while True:
+        c,_=s.accept(); c.close()
+for p in sys.argv[1:]: threading.Thread(target=serve,args=(int(p),),daemon=True).start()
+threading.Event().wait()
+PY
+python3 /root/tcpstub.py 3000 3001 &   # webOS SSAP websocket ports

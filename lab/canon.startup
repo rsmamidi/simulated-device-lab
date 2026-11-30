@@ -1,0 +1,13 @@
+ip link set eth0 address 00:00:85:93:D5:4F
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send dhcp-client-identifier 00:00:85:93:D5:4F;\n  send vendor-class-identifier \"dhcpcd-5.5.6\";\n  send host-name \"canon\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          static-routes,\n          routers,\n          domain-name-servers,\n          domain-name,\n          broadcast-address,\n          dhcp-lease-time,\n          dhcp-renewal-time,\n          dhcp-rebinding-time;\n}\n" > /etc/dhcp/dhclient.conf
+
+mkdir -p /etc/linuxigd
+printf "<?xml version=\"1.0\"?><root xmlns=\"urn:schemas-upnp-org:device-1-0\"><specVersion><major>1</major><minor>0</minor></specVersion><URLBase>http://##URLBASE##:49152/upnp/</URLBase><device><deviceType>urn:schemas-upnp-org:device:Basic:1</deviceType><friendlyName>Canon EOS 70D</friendlyName><manufacturer>Canon</manufacturer><manufacturerURL>http://www.canon.com/</manufacturerURL><modelDescription>Canon Digital Camera</modelDescription><modelName>Canon EOS 70D</modelName><UDN>uuid:00000000-0000-0000-0001-00008593D54F</UDN></device></root>" > /etc/linuxigd/CameraSvcDesc.xml
+
+dhclient eth0
+sleep 1
+sed -i "s/##URLBASE##/$(hostname -I | awk '{print $1}')/g" /etc/linuxigd/CameraSvcDesc.xml
+sleep 5
+# upnpd not available in Kathara; serve UPnP XML via HTTP instead
+cd /etc/linuxigd && python3 -m http.server 49152 &

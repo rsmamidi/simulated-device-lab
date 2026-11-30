@@ -1,0 +1,12 @@
+# Bonjour: from a real capture of a DCS-8010LH (D-Link _dcp: firmware in fw_ver); port is a guess.
+# mdns-service: _dcp._tcp 80 "DCS-8010LH-31BF" mac=B0C5544831BF;model=DCS-8010LH;hw_ver=A1;fw_ver=v1.06.00;md_ver=3.3.4-b04;md_id=44449993;version=2.0;reg_st=1;mmp=8081
+ip link set eth0 address B0:C5:54:48:31:BF
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send dhcp-client-identifier B0:C5:54:48:31:BF;\n  send vendor-class-identifier \"udhcp 1.20.2\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          routers,\n          domain-name-servers,\n          host-name,\n          domain-name,\n          broadcast-address,\n          ntp-servers;\n}\n" > /etc/dhcp/dhclient.conf
+
+mkdir -p /etc/avahi/services
+printf "<?xml version=\"1.0\" standalone='no'?><!DOCTYPE service-group SYSTEM \"avahi-service.dtd\"><service-group><name>DCS-8010LH-31BF</name><service><type>_dcp._tcp</type><port>631</port><txt-record>mac=B0C5544831BF</txt-record><txt-record>model=DCS-8010LH</txt-record><txt-record>hw_ver=A1</txt-record><txt-record>fw_ver=v1.04.00</txt-record></service></service-group>" > /etc/avahi/services/tcp.service
+
+dhclient eth0
+sleep 5
+avahi-daemon --no-chroot --daemonize 2>/dev/null || true

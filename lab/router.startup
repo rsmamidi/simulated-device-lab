@@ -1,0 +1,25 @@
+#!/bin/sh
+# router — DHCP server + gateway for bridges A, B, C
+ip addr add 192.168.1.1/24 dev eth0
+ip addr add 192.168.2.1/24 dev eth1
+ip addr add 192.168.3.1/24 dev eth2
+
+cat > /etc/dnsmasq-lab.conf <<'CONF'
+interface=eth0
+interface=eth1
+interface=eth2
+bind-interfaces
+no-resolv
+domain=lab
+dhcp-range=interface:eth0,192.168.1.100,192.168.1.250,12h
+dhcp-range=interface:eth1,192.168.2.100,192.168.2.250,12h
+dhcp-range=interface:eth2,192.168.3.100,192.168.3.250,12h
+dhcp-authoritative
+# log full DHCP exchange (option 55, vendor class, hostname) for fingerprinting
+log-dhcp
+log-facility=/var/log/dnsmasq.log
+dhcp-leasefile=/var/lib/misc/dnsmasq.leases
+CONF
+
+mkdir -p /var/lib/misc
+dnsmasq -C /etc/dnsmasq-lab.conf

@@ -1,0 +1,25 @@
+# ezsharesd — ez Share WiFi SD card
+# Usually its own hotspot; modelled here in client mode on the home network.
+# DHCP fingerprint: approximate LWIP-style DHCP request list. Vendor OUI unknown: locally-administered (randomized-style) MAC, scanners show no vendor.
+ip link set eth0 address 02:03:26:33:87:F3
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:02:03:26:33:87:f3;
+  send host-name "ez-Share";
+  request subnet-mask, routers, broadcast-address, domain-name-servers;
+}
+CONF
+dhclient eth0
+
+mkdir -p /var/www/ezshare
+cat > /var/www/ezshare/index.html <<'EOF'
+<html><head><title>ez Share</title></head><body>ez Share WiFi SDHC</body></html>
+EOF
+cd /var/www/ezshare && python3 -m http.server 80 &

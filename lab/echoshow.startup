@@ -1,0 +1,11 @@
+ip link set eth0 address 68:9A:87:4A:1D:2F
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send dhcp-client-identifier 68:9A:87:4A:1D:2F;\n  send vendor-class-identifier \"dhcpcd-5.5.6\";\n  send host-name \"amazon-f1a5238af\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          static-routes,\n          routers,\n          domain-name-servers,\n          domain-name,\n          broadcast-address,\n          dhcp-lease-time,\n          dhcp-renewal-time,\n          dhcp-rebinding-time;\n}\n" > /etc/dhcp/dhclient.conf
+
+mkdir -p /etc/linuxigd
+printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?><root xmlns=\"urn:schemas-upnp-org:device-1-0\"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>urn:dial-multiscreen-org:device:dial:1</deviceType><friendlyName>Kitchen Echo Show</friendlyName><manufacturer>Amazon</manufacturer><modelName>AEOBP</modelName><UDN>uuid:9b9fc397-f4c1-24f1-ffff-ffff9cb5628f</UDN></device></root>" > /etc/linuxigd/gatedesc.xml
+
+dhclient eth0
+sleep 5
+# upnpd not available in Kathara; serve UPnP XML via HTTP instead
+cd /etc/linuxigd && python3 -m http.server 8647 &

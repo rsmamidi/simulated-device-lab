@@ -1,0 +1,5 @@
+ip link set eth0 address 48:02:2A:A2:8A:8F
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send dhcp-client-identifier 48:02:2A:A2:8A:8F;\n  send vendor-class-identifier \"udhcp 1.18.1\";\n  send host-name \"Philips_InSight-Baby room-48022AA28A8F\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          routers,\n          domain-name-servers,\n          host-name,\n          domain-name,\n          broadcast-address,\n          ntp-servers;\n}\n" > /etc/dhcp/dhclient.conf
+
+dhclient eth0

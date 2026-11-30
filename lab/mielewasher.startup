@@ -1,0 +1,25 @@
+# mielewasher — Miele W1 TwinDos washing machine, Miele@home
+# DHCP fingerprint: approximate LWIP-style DHCP request list. MAC OUI is the real vendor prefix.
+# mdns-service: _mieleathome._tcp 80 group=Miele;path=/;security=1;pairing=false;devicetype=1
+ip link set eth0 address 00:1D:63:6E:AD:81
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:00:1d:63:6e:ad:81;
+  send host-name "Miele-WWG660";
+  request subnet-mask, routers, broadcast-address, domain-name-servers;
+}
+CONF
+dhclient eth0
+
+mkdir -p /var/www/miele
+cat > /var/www/miele/index.html <<'EOF'
+<html><head><title>Miele@home</title></head><body>Miele</body></html>
+EOF
+cd /var/www/miele && python3 -m http.server 80 &

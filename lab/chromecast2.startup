@@ -1,0 +1,17 @@
+# probe: tls port=8009;http=0;cn=3bf073f2-5a1c-983d-72af-3b95c4c79f5d
+# probe: tls port=8443;status=404;cn=3bf073f2-5a1c-983d-72af-3b95c4c79f5d
+# Bonjour: best guess (no capture): Cast TXT layout as real Cast devices; id = this device's cert id.
+# mdns-service: _googlecast._tcp 8009 "Chromecast-3bf073f25a1c983d72af3b95c4c79f5d" id=3bf073f25a1c983d72af3b95c4c79f5d;cd=0628cff500e40628cff500e4a453d0cf7444;rm=;ve=05;md=Chromecast;ic=/setup/icon.png;fn=Bedroom TV;ca=4101;st=0;bs=FA8FCA3dc242;nf=1;rs=
+ip link set eth0 address 48:D6:D5:19:C7:01
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send vendor-class-identifier \"dhcpcd-5.2.10:Linux-3.8.13+:armv7l:Marvell Berlin SoC (Flattened Device Tree)\";\n  send host-name \"Chromecast\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          static-routes,\n          routers,\n          domain-name-servers,\n          domain-name,\n          broadcast-address,\n          dhcp-lease-time,\n          dhcp-renewal-time,\n          dhcp-rebinding-time;\n}\n" > /etc/dhcp/dhclient.conf
+
+mkdir -p /etc/linuxigd
+printf "<?xml version=\"1.0\"?><root xmlns=\"urn:schemas-upnp-org:device-1-0\"><specVersion><major>1</major><minor>0</minor></specVersion><URLBase>http://##URLBASE##:8008</URLBase><device><deviceType>urn:dial-multiscreen-org:device:dial:1</deviceType><friendlyName>Bedroom TV</friendlyName><manufacturer>Google Inc.</manufacturer><modelName>Eureka Dongle</modelName><UDN>uuid:3bf073f2-5a1c-983d-72af-3b95c4c79f5d</UDN></device></root>" > /etc/linuxigd/devicedesc.xml
+
+dhclient eth0
+sleep 1
+sed -i "s/##URLBASE##/$(hostname -I | awk '{print $1}')/g" /etc/linuxigd/devicedesc.xml
+sleep 5
+# upnpd not available in Kathara; serve UPnP XML via HTTP instead (Chromecast uses port 8008)
+cd /etc/linuxigd && python3 -m http.server 8008 &

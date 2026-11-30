@@ -1,0 +1,39 @@
+# appletv4k3 — Apple TV 4K (3rd gen), tvOS 18
+# DHCP fingerprint: real IOS DHCP request list. MAC OUI is the real vendor prefix.
+# Bonjour: best guess (no capture): AirPlay/RAOP, companion-link, MediaRemote. Values are guesses.
+# mdns-model: AppleTV14,1 "Apple TV"
+# mdns-service: _airplay._tcp 7000 acl=0;deviceid={mac};model=AppleTV14,1;srcvers=870.14.1;features=0x4A7FDFD5,0xBC177FDE;flags=0x244;protovers=1.1;vv=2
+# mdns-service: _raop._tcp 7000 "{MAC}@Apple TV" am=AppleTV14,1;vs=870.14.1;tp=UDP;cn=0,1,2,3;da=true;et=0,3,5;ft=0x4A7FDFD5,0xBC177FDE;sf=0x244;md=0,1,2;vn=65537;vv=2
+# mdns-service: _companion-link._tcp 49152 rpMac=0;rpHN=573dd2abbb51;rpFl=0x36782;rpHA=56a8791d3fce;rpVr=600.43;rpAD=3979424dbbab;rpHI=27c0187a1253;rpBA=4A:0F:D9:75:E6:54
+# mdns-service: _mediaremotetv._tcp 49153 ModelName=Apple TV;MacAddress={mac};AllowPairing=YES;SystemBuildVersion=22J580;BluetoothAddress=4A:0F:D9:75:E6:54;UniqueIdentifier=4A0FD975-E654-FDBC-E7DD-C466C7E921DB
+ip link set eth0 address AC:BC:32:57:3D:D2
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:ac:bc:32:57:3d:d2;
+  send host-name "Apple-TV";
+  request subnet-mask, sit-rfc3442, routers, domain-name-servers, domain-name, sit-v6only, sit-captive, domain-search, sit-wpad;
+}
+CONF
+dhclient eth0
+
+cat > /root/bsrv.py <<'PY'
+import sys, os, http.server, socketserver
+port=int(sys.argv[1]); server=sys.argv[2]; root=sys.argv[3]; os.chdir(root)
+class H(http.server.SimpleHTTPRequestHandler):
+    server_version=server; sys_version=""
+    def log_message(self,*a): pass
+socketserver.ThreadingTCPServer.allow_reuse_address=True
+with socketserver.ThreadingTCPServer(("",port),H) as s: s.serve_forever()
+PY
+mkdir -p /var/www/airplay
+cat > /var/www/airplay/index.html <<'EOF'
+<html><body>AirPlay</body></html>
+EOF
+python3 /root/bsrv.py 7000 "AirTunes/870.14.1" /var/www/airplay &

@@ -1,0 +1,19 @@
+# nestthermostat4 — Google Nest Learning Thermostat (4th gen, 2024)
+# DHCP fingerprint: approximate LWIP-style DHCP request list. MAC OUI is the real vendor prefix.
+# mdns-service: _matter._tcp 5540
+ip link set eth0 address 18:B4:30:10:3C:1E
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:18:b4:30:10:3c:1e;
+  send host-name "Nest-Learning-Thermostat-4";
+  request subnet-mask, routers, broadcast-address, domain-name-servers;
+}
+CONF
+dhclient eth0

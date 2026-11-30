@@ -1,0 +1,25 @@
+# decox55 — TP-Link Deco X55 mesh Wi-Fi 6 node
+# DHCP fingerprint: approximate UDHCP-style DHCP request list. MAC OUI is the real vendor prefix.
+ip link set eth0 address 98:DA:C4:D6:53:89
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:98:da:c4:d6:53:89;
+  send host-name "Deco_X55";
+  send vendor-class-identifier "udhcp 1.19.4";
+  request subnet-mask, routers, domain-name-servers, host-name, domain-name, broadcast-address, ntp-servers;
+}
+CONF
+dhclient eth0
+
+mkdir -p /var/www/deco
+cat > /var/www/deco/index.html <<'EOF'
+<html><head><title>Deco</title></head><body>TP-Link Deco</body></html>
+EOF
+cd /var/www/deco && python3 -m http.server 80 &

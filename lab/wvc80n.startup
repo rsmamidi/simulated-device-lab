@@ -1,0 +1,13 @@
+ip link set eth0 address 00:25:9C:7E:7C:5F
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send host-name \"MyCamera\";\n  send vendor-class-identifier \"Linux 2.4.19-pl1029 armv4l\";\n  send dhcp-client-identifier 00:25:9C:7E:7C:5F;\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          routers,\n          domain-name-servers,\n          host-name,\n          domain-name,\n          broadcast-address,\n          router-discovery,\n          static-routes,\n          nis-domain-name,\n          nis-servers,\n          ntp-servers;\n}\n" > /etc/dhcp/dhclient.conf
+
+mkdir -p /etc/linuxigd
+printf "<?xml version=\"1.0\"?><root xmlns=\"urn:schemas-upnp-org:device-1-0\"><specVersion><major>1</major><minor>0</minor></specVersion><URLBase>http://##URLBASE##:6789</URLBase><device><deviceType>urn:schemas-upnp-org:device:Wireless Network Camera:1</deviceType><friendlyName>WVC80N-MyCamera</friendlyName><manufacturer>Linksys</manufacturer><manufacturerURL>http://www.linksys.com</manufacturerURL><modelName>Wireless Network Camera</modelName><modelNumber>WVC80N</modelNumber><UDN>uuid:4d756c74-694d-6564-6961-00259c7e7c5c</UDN></device></root>" > /etc/linuxigd/gatedesc.xml
+
+dhclient eth0
+sleep 1
+sed -i "s/##URLBASE##/$(hostname -I | awk '{print $1}')/g" /etc/linuxigd/gatedesc.xml
+sleep 5
+# upnpd not available in Kathara; serve UPnP XML via HTTP instead
+cd /etc/linuxigd && python3 -m http.server 6789 &

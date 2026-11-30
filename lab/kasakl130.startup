@@ -1,0 +1,10 @@
+# kasaKL130 — TP-Link Kasa KL130 smart bulb, ESP stack (fingerprint only)
+ip link set eth0 address 50:C7:BF:77:88:99
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 50:C7:BF:77:88:99;
+  request subnet-mask, routers, broadcast-address, domain-name-servers;
+}
+CONF
+dhclient eth0

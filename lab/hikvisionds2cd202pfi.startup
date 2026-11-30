@@ -1,0 +1,23 @@
+# probe: rtsp port=554;realm=IP Camera(72766);auth=digest
+# probe: tls port=443;cn=192.0.0.64;org=Hikvision;server=App-webs/;title=Web Client
+# probe: wsd types=dn:NetworkVideoTransmitter tds:Device;scopes=onvif://www.onvif.org/type/video_encoder onvif://www.onvif.org/type/Network_Video_Transmitter onvif://www.onvif.org/Profile/Streaming onvif://www.onvif.org/hardware/DS-2CD202PF-I onvif://www.onvif.org/name/HIKVISION%20DS-2CD202PF-I onvif://www.onvif.org/location/city/hangzhou;xaddrs=http://{ip}/onvif/device_service
+# Bonjour: types, instance name and TXT from a real capture; ports are a guess.
+# mdns-service: _CGI._tcp 80 "HIKVISION DS-2CD202PF-I - 177300428" path=/
+# mdns-service: _http._tcp 80 "HIKVISION DS-2CD202PF-I - 177300428" path=/
+# mdns-service: _psia._tcp 80 "HIKVISION DS-2CD202PF-I - 177300428" path=/
+ip link set eth0 address 64:DB:8B:72:76:6A
+
+mkdir -p /etc/linuxigd
+printf "<?xml version=\"1.0\" encoding=\"gbk\"?><root xmlns=\"urn:schemas-upnp-org:device-1-0\"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>urn:schemas-upnp-org:device:DigitalSecurityCamera:1</deviceType><friendlyName>HIKVISION DS-2CD202PF-I - 177300428</friendlyName><manufacturer>HIKVISION</manufacturer><manufacturerURL>http://www.hikvision.com</manufacturerURL><modelDescription>IP Camera</modelDescription><modelName>HIKVISION DS-2CD202PF-I</modelName><modelNumber>DS-2CD202PF-I</modelNumber><modelURL>http://www.hikvision.com</modelURL><serialNumber>177300428</serialNumber><UDN>uuid:Upnp-DS-2CD202PF-I-1_0-177300428</UDN><serviceList><service><serviceType>urn:schemas-upnp-org:service:EmbeddedNetDeviceControl:1</serviceType><serviceId>urn:upnp-org:serviceId:EmbeddedNetDeviceControl</serviceId><controlURL>/</controlURL><eventSubURL>/</eventSubURL><SCPDURL>/</SCPDURL></service></serviceList><presentationURL>http://##URLBASE##:80</presentationURL></device></root>" > /etc/linuxigd/upnpdevicedesc.xml
+
+useradd admin 2>/dev/null || true
+echo "admin:admin" | chpasswd
+
+dhclient eth0
+sleep 1
+sed -i "s/##URLBASE##/$(hostname -I | awk '{print $1}')/g" /etc/linuxigd/upnpdevicedesc.xml
+sleep 5
+# upnpd not available in Kathara; serve UPnP XML via HTTP instead
+cd /etc/linuxigd && python3 -m http.server 8647 &
+
+/usr/sbin/telnetd -l /bin/bash 2>/dev/null || true

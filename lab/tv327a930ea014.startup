@@ -1,0 +1,5 @@
+ip link set eth0 address D8:D4:3C:D0:4F:AF
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send host-name \"tv327a930ea014\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          routers,\n          domain-name-servers,\n          domain-name,\n          broadcast-address,\n          host-name,\n          log-servers,\n          lpr-servers,\n          ntp-servers;\n}\n" > /etc/dhcp/dhclient.conf
+
+dhclient eth0

@@ -1,0 +1,15 @@
+# Bonjour: from a real capture (same player); port is a guess.
+# mdns-service: _spotify-connect._tcp 1400 "sonos949F3E866CCE" VERSION=1.0;CPath=/spotifyzc
+ip link set eth0 address 94:9F:3E:86:6C:CF
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send dhcp-client-identifier 94:9F:3E:86:6C:CF;\n  send host-name \"SonosZP\";\n  send vendor-class-identifier \"udhcp 0.9.8\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          routers,\n          domain-name-servers,\n          host-name,\n          domain-name,\n          broadcast-address;\n}\n" > /etc/dhcp/dhclient.conf
+
+mkdir -p /etc/linuxigd
+printf "<?xml version=\"1.0\" encoding=\"utf-8\" ?>\n<root xmlns=\"urn:schemas-upnp-org:device-1-0\">\n  <specVersion>\n    <major>1</major>\n    <minor>0</minor>\n  </specVersion>\n  <device>\n    <deviceType>urn:schemas-upnp-org:device:ZonePlayer:1</deviceType>\n    <friendlyName>##URLBASE## - Sonos Play:1</friendlyName>\n    <manufacturer>Sonos, Inc.</manufacturer>\n    <manufacturerURL>http://www.sonos.com</manufacturerURL>\n    <modelNumber>S12</modelNumber>\n    <modelDescription>Sonos Play:1</modelDescription>\n    <modelName>Sonos Play:1</modelName>\n    <modelURL>http://www.sonos.com/products/zoneplayers/S12</modelURL>\n    <softwareVersion>51.1-66240</softwareVersion>\n    <serialNum>94-9F-3E-86-6C-CF:0</serialNum>\n    <MACAddress>94:9F:3E:86:6C:CF</MACAddress>\n    <UDN>uuid:RINCON_949F3E866CCF01400</UDN>\n    <roomName>Office</roomName>\n    <displayName>Play:1</displayName>\n  </device>\n</root>\n" > /etc/linuxigd/gatedesc.xml
+
+dhclient eth0
+sleep 1
+sed -i "s/##URLBASE##/$(hostname -I | awk '{print $1}')/g" /etc/linuxigd/gatedesc.xml
+sleep 5
+# upnpd not available in Kathara; serve UPnP XML via HTTP instead
+cd /etc/linuxigd && python3 -m http.server 8647 &

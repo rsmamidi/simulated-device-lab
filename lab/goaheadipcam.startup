@@ -1,0 +1,28 @@
+# goaheadipcam — Wireless IP Camera (P2P) WIFICAM, GoAhead webserver
+# HTTP port 81: "GoAhead/2.5" banner → catalog product embedthis:goahead → CVE-2017-14149 (XSS), CVE-2017-17562, etc.
+# Note: CVE-2017-8225 is cataloged under wificam:wireless_ip_camera_(p2p), not goahead:goahead.
+# Banner-only mock.
+# DHCP fingerprint: busybox udhcpc (option 60 "udhcp 1.20.2"), approximate version.
+# probe: rtsp port=10554;realm=HIipCamera;auth=basic
+# probe: wsd types=dn:NetworkVideoTransmitter tds:Device;scopes=onvif://www.onvif.org/type/video_encoder onvif://www.onvif.org/type/audio_encoder onvif://www.onvif.org/type/ptz onvif://www.onvif.org/hardware/IPCAM onvif://www.onvif.org/name/IPCAM onvif://www.onvif.org/location/country/china;xaddrs=http://{ip}:8080/onvif/device_service
+# probe: onvif port=8080;manufacturer=IPCAM;model=IPCAM;firmware=V9.1.4.1.16-20160406;serial=00124AB33445;hardware=V1.0;info-auth=0
+ip link set eth0 address 00:12:AB:33:44:55
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+timeout 30;
+interface "eth0" { send dhcp-client-identifier 00:12:AB:33:44:55; send host-name "IPCAM"; send vendor-class-identifier "udhcp 1.20.2"; request subnet-mask, routers, domain-name-servers, host-name; }
+CONF
+dhclient eth0
+
+cat > /root/bsrv.py <<'PY'
+import sys, os, http.server, socketserver
+port=int(sys.argv[1]); server=sys.argv[2]; root=sys.argv[3]; os.chdir(root)
+class H(http.server.SimpleHTTPRequestHandler):
+    server_version=server; sys_version=""
+    def log_message(self,*a): pass
+socketserver.ThreadingTCPServer.allow_reuse_address=True
+with socketserver.ThreadingTCPServer(("",port),H) as s: s.serve_forever()
+PY
+
+mkdir -p /var/www/goahead
+echo '<html><body>GoAhead IP Camera</body></html>' > /var/www/goahead/index.html
+python3 /root/bsrv.py 81 "GoAhead/2.5" /var/www/goahead &

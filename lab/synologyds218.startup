@@ -1,0 +1,42 @@
+# synologyds218 — Synology DS218 NAS (DSM). Added device. Weak creds admin/admin.
+# probe: netbios name=DS218;group=WORKGROUP;zero-mac=1
+# probe: wsd types=wsdp:Device pub:Computer;scopes=;xaddrs=http://{ip}:5357/
+# probe: tls port=5001;cn=synology;org=Synology Inc.;server=nginx;title=DS218 - Synology NAS
+# Bonjour: best guess (no capture): DSM advertises SMB + web UI (with DSM version) and an Xserve model.
+# mdns-model: Xserve "DS218"
+# mdns-service: _smb._tcp 445
+# mdns-service: _http._tcp 5000 vendor=Synology;model=DS218;serial=1780PDN3b1d55;version_major=7;version_minor=2;version_build=72806;admin_port=5000;secure_admin_port=5001;mac_address={macl}
+ip link set eth0 address 00:11:32:8F:4A:21
+
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+backoff-cutoff 2;
+initial-interval 1;
+link-timeout 10;
+reboot 0;
+retry 10;
+select-timeout 0;
+timeout 30;
+
+interface "eth0" {
+  send dhcp-client-identifier 00:11:32:8F:4A:21;
+  send host-name "DS218";
+
+  request subnet-mask, broadcast-address, time-offset, routers, domain-name, domain-name-servers, host-name, ntp-servers, interface-mtu;
+}
+CONF
+
+dhclient eth0
+
+# Weak credentials (intentional)
+id admin >/dev/null 2>&1 || useradd -m -s /bin/sh admin
+echo 'admin:admin' | chpasswd
+mkdir -p /run/sshd && /usr/sbin/sshd
+
+# UPnP device description served by DSM on port 5000
+mkdir -p /var/www/upnp
+IP=$(hostname -I | awk '{print $1}')
+cat > /var/www/upnp/description.xml <<X
+<?xml version="1.0"?>
+<root xmlns="urn:schemas-upnp-org:device-1-0"><specVersion><major>1</major><minor>0</minor></specVersion><URLBase>http://$IP:5000</URLBase><device><deviceType>urn:schemas-upnp-org:device:Basic:1</deviceType><friendlyName>DS218 ($IP)</friendlyName><manufacturer>Synology</manufacturer><manufacturerURL>http://www.synology.com</manufacturerURL><modelDescription>Synology NAS</modelDescription><modelName>DS218</modelName><modelNumber>DS218 7.1-42962</modelNumber><serialNumber>0011328F4A21</serialNumber><UDN>uuid:73796E6F-6473-6D00-0000-0011328f4a21</UDN><presentationURL>http://$IP:5000/</presentationURL></device></root>
+X
+cd /var/www/upnp && python3 -m http.server 5000 &

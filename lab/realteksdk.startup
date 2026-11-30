@@ -1,0 +1,77 @@
+# realteksdk — Realtek-SDK Wi-Fi router (Boa web server, Jungle SDK)
+# HTTP port 80: "Boa/0.94.14rc21" banner → matches catalog product boa:boa → CVE-2009-4496, CVE-2018-21027, CVE-2018-21028.
+# Note: CVE-2021-35395 is cataloged under realtek:rtl819x (not boa:boa), so it will NOT match via the Boa banner alone.
+# Port 52869 UPnP miniigd → CVE-2014-8361 (realtek:realtek sdk product in catalog).
+# Banner-only mock for scanner detection. Nothing behind the banners is exploitable.
+# DHCP fingerprint: approximate UDHCP-style DHCP request list. MAC OUI is the real vendor prefix.
+# upnp: 52869 picsdesc.xml /var/www/igd/picsdesc.xml Linux, UPnP/1.0, miniigd/1.0
+# UPnP: miniigd IGD on 52869 at /picsdesc.xml (the path CVE-2014-8361 exploits). Like real miniigd, no
+#   version anywhere: scanners spot it by port + path. Field values and SERVER string are best guesses.
+ip link set eth0 address 00:E0:4C:75:27:8E
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:00:e0:4c:75:27:8e;
+  send host-name "RTK_AP";
+  send vendor-class-identifier "udhcp 1.13.4";
+  request subnet-mask, routers, domain-name-servers, host-name, domain-name, broadcast-address, ntp-servers;
+}
+CONF
+dhclient eth0
+
+cat > /root/bsrv.py <<'PY'
+import sys, os, http.server, socketserver
+port=int(sys.argv[1]); server=sys.argv[2]; root=sys.argv[3]; os.chdir(root)
+class H(http.server.SimpleHTTPRequestHandler):
+    server_version=server; sys_version=""
+    def log_message(self,*a): pass
+socketserver.ThreadingTCPServer.allow_reuse_address=True
+with socketserver.ThreadingTCPServer(("",port),H) as s: s.serve_forever()
+PY
+mkdir -p /var/www/boa
+cat > /var/www/boa/index.html <<'EOF'
+<html><head><title>Wireless Router</title></head><body>Realtek SDK</body></html>
+EOF
+python3 /root/bsrv.py 80 "Boa/0.94.14rc21" /var/www/boa &
+
+# UPnP description (SSDP is sent by announce.py from the "# upnp:" line above)
+mkdir -p /var/www/igd
+cat > /var/www/igd/picsdesc.xml <<'EOF'
+<?xml version="1.0"?>
+<root xmlns="urn:schemas-upnp-org:device-1-0">
+<specVersion><major>1</major><minor>0</minor></specVersion>
+<device>
+<deviceType>urn:schemas-upnp-org:device:InternetGatewayDevice:1</deviceType>
+<friendlyName>Realtek Wireless Router</friendlyName>
+<manufacturer>Realtek Semiconductor Corp.</manufacturer>
+<manufacturerURL>http://www.realtek.com.tw</manufacturerURL>
+<modelDescription>Wireless Router</modelDescription>
+<modelName>RTL8196E</modelName>
+<modelNumber>RTL8196E</modelNumber>
+<modelURL>http://www.realtek.com.tw</modelURL>
+<serialNumber>00E04C75278E</serialNumber>
+<UDN>uuid:6c2a7d10-1dd2-11b2-a9c7-00e04c75278e-0001</UDN>
+<serviceList><service><serviceType>urn:schemas-upnp-org:service:Layer3Forwarding:1</serviceType><serviceId>urn:upnp-org:serviceId:L3Forwarding1</serviceId><SCPDURL>/L3F.xml</SCPDURL><controlURL>/ctl/L3F</controlURL><eventSubURL>/evt/L3F</eventSubURL></service></serviceList>
+<deviceList><device>
+<deviceType>urn:schemas-upnp-org:device:WANDevice:1</deviceType>
+<friendlyName>WANDevice</friendlyName><manufacturer>Realtek Semiconductor Corp.</manufacturer><modelName>RTL8196E</modelName><modelNumber>RTL8196E</modelNumber>
+<UDN>uuid:6c2a7d10-1dd2-11b2-a9c7-00e04c75278e-0002</UDN>
+<serviceList><service><serviceType>urn:schemas-upnp-org:service:WANCommonInterfaceConfig:1</serviceType><serviceId>urn:upnp-org:serviceId:WANCommonIFC1</serviceId><SCPDURL>/WANCfg.xml</SCPDURL><controlURL>/ctl/CmnIfCfg</controlURL><eventSubURL>/evt/CmnIfCfg</eventSubURL></service></serviceList>
+<deviceList><device>
+<deviceType>urn:schemas-upnp-org:device:WANConnectionDevice:1</deviceType>
+<friendlyName>WANConnectionDevice</friendlyName><manufacturer>Realtek Semiconductor Corp.</manufacturer><modelName>RTL8196E</modelName><modelNumber>RTL8196E</modelNumber>
+<UDN>uuid:6c2a7d10-1dd2-11b2-a9c7-00e04c75278e-0003</UDN>
+<serviceList><service><serviceType>urn:schemas-upnp-org:service:WANIPConnection:1</serviceType><serviceId>urn:upnp-org:serviceId:WANIPConn1</serviceId><SCPDURL>/WANIPCn.xml</SCPDURL><controlURL>/ctl/IPConn</controlURL><eventSubURL>/evt/IPConn</eventSubURL></service></serviceList>
+</device></deviceList>
+</device></deviceList>
+<presentationURL>/</presentationURL>
+</device>
+</root>
+EOF
+python3 /root/bsrv.py 52869 "Linux, UPnP/1.0, miniigd/1.0" /var/www/igd &

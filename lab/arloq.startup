@@ -1,0 +1,11 @@
+ip link set eth0 address 08:02:8E:38:EF:40
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send host-name \"arloq\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          broadcast-address,\n          time-offset,\n          classless-static-routes,\n          domain-name,\n          domain-name-servers,\n          host-name,\n          nis-domain-name,\n          nis-servers,\n          ntp-servers,\n          interface-mtu,\n          domain-search,\n          routers,\n          classless-static-routes,\n          static-routes,\n          ntp-servers;\n}\n" > /etc/dhcp/dhclient.conf
+
+useradd admin 2>/dev/null || true
+echo "admin:admin" | chpasswd
+
+dhclient eth0
+
+service ssh start 2>/dev/null || /etc/init.d/ssh start 2>/dev/null || true
+/usr/sbin/telnetd -l /bin/bash 2>/dev/null || true

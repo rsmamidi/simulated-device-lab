@@ -1,0 +1,13 @@
+# echohub — Amazon Echo Hub smart-home control panel (2024) (fingerprint only)
+# DHCP fingerprint: option 60 android-dhcp-11 (Fire OS 8, Android 11 based).
+ip link set eth0 address FC:65:DE:7B:22:90
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier FC:65:DE:7B:22:90;
+  send host-name "amazon-EchoHub";
+  send vendor-class-identifier "android-dhcp-11";
+  request subnet-mask, routers, domain-name-servers, domain-name;
+}
+CONF
+dhclient eth0

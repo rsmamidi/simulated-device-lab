@@ -1,0 +1,5 @@
+ip link set eth0 address E0:76:D0:E1:64:2F
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send dhcp-client-identifier E0:76:D0:E1:64:2F;\n  send vendor-class-identifier \"udhcp 1.19.4\";\n  send host-name \"6129ackl\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          routers,\n          domain-name-servers,\n          host-name,\n          domain-name,\n          broadcast-address,\n          ntp-servers;\n}\n" > /etc/dhcp/dhclient.conf
+
+dhclient eth0

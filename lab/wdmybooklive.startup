@@ -1,0 +1,85 @@
+# wdmybooklive — WD My Book Live NAS, vsftpd 2.3.4
+# CVE-2011-2523 (vsftpd 2.3.4 backdoor). Banner-only mock: FTP greeting only, no backdoor.
+# DHCP fingerprint: approximate UDHCP-style DHCP request list. MAC OUI is the real vendor prefix.
+# probe: netbios name=MYBOOKLIVE;group=WORKGROUP;zero-mac=1
+# upnp: 9000 TMSDeviceDescription.xml /var/www/twonky/TMSDeviceDescription.xml Linux/2.6.32.11-svn21605 UPnP/1.0 TwonkyMediaServer/5.1.9
+# UPnP: DLNA MediaServer (Twonky on port 9000, as on the real My Book Live); the Twonky version is in
+#   SERVER + modelNumber (Twonky style), no WD firmware. CVE comes from the vsFTPd banner. Best guesses.
+# Bonjour: best guess (no capture): SMB, AFP + Time Machine (_adisk), web UI.
+# mdns-service: _smb._tcp 445
+# mdns-service: _afpovertcp._tcp 548
+# mdns-service: _adisk._tcp 9 sys=waMa=0,adVF=0x100;dk0=adVN=TimeMachine,adVF=0x82
+# mdns-service: _http._tcp 80
+ip link set eth0 address 00:90:A9:48:DA:14
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:00:90:a9:48:da:14;
+  send host-name "MyBookLive";
+  send vendor-class-identifier "udhcp 1.13.4";
+  request subnet-mask, routers, domain-name-servers, host-name, domain-name, broadcast-address, ntp-servers;
+}
+CONF
+dhclient eth0
+
+cat > /root/banner.py <<'PY'
+# send a fixed protocol banner (SSH/FTP) then close. Banner-only: no real service behind it.
+import socket, sys, threading
+port=int(sys.argv[1]); banner=sys.argv[2].encode().decode("unicode_escape").encode("latin1")
+reply=sys.argv[3].encode().decode("unicode_escape").encode("latin1") if len(sys.argv)>3 else b""
+s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+s.bind(("",port)); s.listen(16)
+def h(c):
+    try:
+        c.sendall(banner); c.settimeout(5); c.recv(1024)
+        if reply: c.sendall(reply)
+    except Exception: pass
+    finally: c.close()
+while True:
+    c,_=s.accept(); threading.Thread(target=h,args=(c,),daemon=True).start()
+PY
+cat > /root/bsrv.py <<'PY'
+import sys, os, http.server, socketserver
+port=int(sys.argv[1]); server=sys.argv[2]; root=sys.argv[3]; os.chdir(root)
+class H(http.server.SimpleHTTPRequestHandler):
+    server_version=server; sys_version=""
+    def log_message(self,*a): pass
+socketserver.ThreadingTCPServer.allow_reuse_address=True
+with socketserver.ThreadingTCPServer(("",port),H) as s: s.serve_forever()
+PY
+mkdir -p /var/www/wd
+cat > /var/www/wd/index.html <<'EOF'
+<html><head><title>My Book Live</title></head><body>WD</body></html>
+EOF
+python3 /root/banner.py 21 "220 (vsFTPd 2.3.4)\r\n" "530 Login incorrect.\r\n" &
+python3 /root/bsrv.py 80 "Apache" /var/www/wd &
+
+# UPnP description (SSDP is sent by announce.py from the "# upnp:" line above)
+mkdir -p /var/www/twonky
+cat > /var/www/twonky/TMSDeviceDescription.xml <<'EOF'
+<?xml version="1.0"?>
+<root xmlns="urn:schemas-upnp-org:device-1-0">
+<specVersion><major>1</major><minor>0</minor></specVersion>
+<device>
+<deviceType>urn:schemas-upnp-org:device:MediaServer:1</deviceType>
+<friendlyName>MyBookLive: Twonky</friendlyName>
+<manufacturer>PacketVideo</manufacturer>
+<manufacturerURL>http://www.twonky.com</manufacturerURL>
+<modelDescription>TwonkyMediaServer</modelDescription>
+<modelName>TwonkyMediaServer</modelName>
+<modelNumber>5.1.9</modelNumber>
+<modelURL>http://www.twonky.com</modelURL>
+<serialNumber>0090A948DA14</serialNumber>
+<UDN>uuid:55076f6e-6b79-1d65-a477-0090a948da14</UDN>
+<serviceList><service><serviceType>urn:schemas-upnp-org:service:ContentDirectory:1</serviceType><serviceId>urn:upnp-org:serviceId:ContentDirectory</serviceId><SCPDURL>/cds.xml</SCPDURL><controlURL>/cds/control</controlURL><eventSubURL>/cds/event</eventSubURL></service><service><serviceType>urn:schemas-upnp-org:service:ConnectionManager:1</serviceType><serviceId>urn:upnp-org:serviceId:ConnectionManager</serviceId><SCPDURL>/cms.xml</SCPDURL><controlURL>/cms/control</controlURL><eventSubURL>/cms/event</eventSubURL></service></serviceList>
+<presentationURL>http://MyBookLive:9000/</presentationURL>
+</device>
+</root>
+EOF
+python3 /root/bsrv.py 9000 "Linux/2.6.32.11-svn21605 UPnP/1.0 TwonkyMediaServer/5.1.9" /var/www/twonky &

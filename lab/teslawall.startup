@@ -1,0 +1,22 @@
+# teslawall — Tesla Wall Connector Gen 3 (2024), local web UI on tcp/80 (live banner)
+ip link set eth0 address 98:ED:5C:33:C1:04
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+timeout 30;
+interface "eth0" { send dhcp-client-identifier 98:ED:5C:33:C1:04; send host-name "TeslaWallConnector"; request subnet-mask, routers, domain-name-servers, host-name; }
+CONF
+dhclient eth0
+
+cat > /root/bsrv.py <<'PY'
+import sys, os, http.server, socketserver
+port=int(sys.argv[1]); server=sys.argv[2]; root=sys.argv[3]; os.chdir(root)
+class H(http.server.SimpleHTTPRequestHandler):
+    server_version=server; sys_version=""
+    def log_message(self,*a): pass
+socketserver.ThreadingTCPServer.allow_reuse_address=True
+with socketserver.ThreadingTCPServer(("",port),H) as s: s.serve_forever()
+PY
+mkdir -p /var/www/tesla
+cat > /var/www/tesla/index.html <<'H'
+<html><head><title>Tesla Wall Connector</title></head><body>Tesla Wall Connector - Gen 3 - firmware 24.36.3</body></html>
+H
+python3 /root/bsrv.py 80 "Tesla" /var/www/tesla &

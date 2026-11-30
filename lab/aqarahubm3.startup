@@ -1,0 +1,34 @@
+# aqarahubm3 — Aqara Hub M3 Matter controller (2024)
+# DHCP fingerprint: approximate UDHCP-style DHCP request list. MAC OUI is the real vendor prefix.
+# mdns-service: _hap._tcp 8080 md=Aqara Hub-M3;ci=2;sf=1;c#=3;ff=1
+# mdns-service: _matter._tcp 5540
+ip link set eth0 address 54:EF:44:32:84:59
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:54:ef:44:32:84:59;
+  send host-name "Aqara-Hub-M3";
+  send vendor-class-identifier "udhcp 1.33.2";
+  request subnet-mask, routers, domain-name-servers, host-name, domain-name, broadcast-address, ntp-servers;
+}
+CONF
+dhclient eth0
+
+cat > /root/tcpstub.py <<'PY'
+# accept-and-close listener so port scanners see these ports as open
+import socket, sys, threading
+def serve(p):
+    s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+    s.bind(("",p)); s.listen(16)
+    while True:
+        c,_=s.accept(); c.close()
+for p in sys.argv[1:]: threading.Thread(target=serve,args=(int(p),),daemon=True).start()
+threading.Event().wait()
+PY
+python3 /root/tcpstub.py 8080 &   # HomeKit HAP

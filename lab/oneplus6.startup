@@ -1,0 +1,5 @@
+ip link set eth0 address 64:A2:F9:7B:79:EF
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send dhcp-client-identifier 64:A2:F9:7B:79:EF;\n  send vendor-class-identifier \"android-dhcp-9\";\n  send host-name \"OnePlus-6\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          routers,\n          domain-name-servers,\n          domain-name,\n          interface-mtu,\n          broadcast-address,\n          dhcp-lease-time,\n          dhcp-renewal-time,\n          dhcp-rebinding-time;\n}\n" > /etc/dhcp/dhclient.conf
+
+dhclient eth0

@@ -1,0 +1,30 @@
+# samsungframe — Samsung The Frame TV (2024), Tizen 8
+# DHCP fingerprint: approximate UDHCP-style DHCP request list. MAC OUI is the real vendor prefix.
+# probe: tls port=8002;http=0;cn=SmartViewSDK;org=Samsung Electronics
+# Bonjour: best guess (no capture): AirPlay 2 (built into Samsung TVs since 2019).
+# mdns-service: _airplay._tcp 7000 "[TV] Samsung The Frame" acl=0;deviceid={mac};features=0x7F8AD0,0x38BCB46;flags=0x244;manufacturer=Samsung;model=QN55LS03D;protovers=1.1;srcvers=377.40.00;vv=2
+# mdns-service: _raop._tcp 7000 "{MAC}@[TV] Samsung The Frame" am=QN55LS03D;cn=0,1;da=true;et=0,4;ft=0x7F8AD0,0x38BCB46;md=0,1,2;sf=0x244;tp=UDP;vn=65537;vs=377.40.00;vv=2
+ip link set eth0 address F4:7B:5E:02:15:DD
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:f4:7b:5e:02:15:dd;
+  send host-name "Samsung-The-Frame";
+  send vendor-class-identifier "udhcp 1.29.3";
+  request subnet-mask, routers, domain-name-servers, host-name, domain-name, broadcast-address, ntp-servers;
+}
+CONF
+dhclient eth0
+
+mkdir -p /var/www/tizen
+mkdir -p /var/www/tizen/api/v2
+cat > /var/www/tizen/api/v2/index.html <<'EOF'
+{"device":{"FrameTVSupport":"true","OS":"Tizen","modelName":"QN55LS03DAFXZA","name":"[TV] Samsung The Frame 55","type":"Samsung SmartTV","networkType":"wired"},"name":"[TV] Samsung The Frame 55","type":"Samsung SmartTV","version":"2.0.25"}
+EOF
+cd /var/www/tizen && python3 -m http.server 8001 &   # Tizen REST API /api/v2/

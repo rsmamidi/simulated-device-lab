@@ -1,0 +1,37 @@
+# iphone15pro — Apple iPhone 15 Pro, iOS 17
+# Private Wi-Fi Address assumed OFF (real Apple OUI) so scanners can identify the vendor.
+# DHCP fingerprint: real IOS DHCP request list. MAC OUI is the real vendor prefix.
+# mdns-model: iPhone16,1 "iPhone"
+# Bonjour: best guess (no capture): default name "iPhone" (renamed "iPhone (2)"... on conflict, as real
+#   iPhones do), companion-link + rdlink. rp* TXT values are guesses. Real iPhones advertise only while awake.
+# mdns-service: _companion-link._tcp 49152 rpMac=0;rpHN=e2c10c8c26a6;rpFl=0x20000;rpHA=7d12f3846c8f;rpVr=510.25;rpAD=8cdec2fc27f4;rpHI=17a9dc5e569e;rpBA=B7:9C:E7:3E:03:A1
+# mdns-service: _rdlink._tcp 49153 rpBA=B7:9C:E7:3E:03:A1;rpAD=8cdec2fc27f4;rpVr=510.25;rpHI=17a9dc5e569e;rpHN=e2c10c8c26a6
+ip link set eth0 address 3C:22:FB:E2:C1:0C
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:3c:22:fb:e2:c1:0c;
+  send host-name "iPhone-15-Pro";
+  request subnet-mask, sit-rfc3442, routers, domain-name-servers, domain-name, sit-v6only, sit-captive, domain-search, sit-wpad;
+}
+CONF
+dhclient eth0
+
+cat > /root/tcpstub.py <<'PY'
+# accept-and-close listener so port scanners see these ports as open
+import socket, sys, threading
+def serve(p):
+    s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+    s.bind(("",p)); s.listen(16)
+    while True:
+        c,_=s.accept(); c.close()
+for p in sys.argv[1:]: threading.Thread(target=serve,args=(int(p),),daemon=True).start()
+threading.Event().wait()
+PY
+python3 /root/tcpstub.py 62078 &   # lockdownd / iTunes Wi-Fi sync

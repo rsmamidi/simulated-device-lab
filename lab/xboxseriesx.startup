@@ -1,0 +1,19 @@
+# xboxseriesx — Microsoft Xbox Series X
+# DHCP fingerprint: approximate WINDOWS-style DHCP request list. MAC OUI is the real vendor prefix.
+ip link set eth0 address 98:5F:D3:E8:FE:48
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:98:5f:d3:e8:fe:48;
+  send host-name "XboxSeriesX";
+  send vendor-class-identifier "MSFT 5.0";
+  request subnet-mask, routers, domain-name-servers, domain-name, router-discovery, static-routes, vendor-encapsulated-options, netbios-name-servers, netbios-node-type, netbios-scope, domain-search, sit-rfc3442, sit-ms-routes, sit-wpad;
+}
+CONF
+dhclient eth0

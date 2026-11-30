@@ -1,0 +1,19 @@
+# rivianr1s — Rivian R1S (Gen 2, 2025)
+# Car parked at home, on home Wi-Fi for over-the-air software updates. DHCP only.
+# DHCP fingerprint: approximate LINUX-style DHCP request list. Vendor OUI unknown: locally-administered (randomized-style) MAC, scanners show no vendor.
+ip link set eth0 address 02:85:54:18:34:B3
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:02:85:54:18:34:b3;
+  send host-name "Rivian-R1S";
+  request subnet-mask, broadcast-address, time-offset, routers, domain-name, domain-name-servers, domain-search, host-name, interface-mtu, sit-rfc3442, ntp-servers;
+}
+CONF
+dhclient eth0

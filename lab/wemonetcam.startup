@@ -1,0 +1,9 @@
+ip link set eth0 address EC:1A:59:E4:FA:2F
+
+mkdir -p /etc/linuxigd
+printf "<?xml version=\"1.0\"?><root xmlns=\"urn:Belkin:device-1-0\"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>urn:Belkin:device:NetCamSensor:1</deviceType><friendlyName>NetCam Motion,</friendlyName><manufacturer>Belkin International Inc.</manufacturer><manufacturerURL>http://www.belkin.com</manufacturerURL><modelDescription>Belkin Plugin Socket 1.0</modelDescription><modelName>Socket</modelName><modelNumber>1.0</modelNumber><serialNumber>23A59EV014FA2F</serialNumber><UDN>uuid:NetCamSensor-1_0-23A59EV014FA2F</UDN><macAddress>EC1A59E4FA2F</macAddress><firmwareVersion>WeMo_NetCam_WW_2.00.3768.DVT</firmwareVersion></device></root>" > /etc/linuxigd/gatedesc.xml
+
+dhclient eth0
+sleep 5
+# upnpd not available in Kathara; serve UPnP XML via HTTP instead
+cd /etc/linuxigd && python3 -m http.server 49153 &

@@ -1,0 +1,12 @@
+# pixel9pro — Google Pixel 9 Pro, Android 15 (fingerprint only)
+ip link set eth0 address F8:0F:F9:2A:6D:11
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier F8:0F:F9:2A:6D:11;
+  send host-name "Pixel-9-Pro";
+  send vendor-class-identifier "android-dhcp-15";
+  request subnet-mask, routers, domain-name-servers, domain-name, domain-search, ntp-servers;
+}
+CONF
+dhclient eth0

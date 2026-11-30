@@ -1,0 +1,11 @@
+ip link set eth0 address EC:1A:59:7A:62:4D
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {  \n  send dhcp-client-identifier EC:1A:59:7A:62:4D;\n  send vendor-class-identifier \"udhcp 0.9.8\";\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          routers,\n          domain-name-servers,\n          host-name,\n          domain-name,\n          broadcast-address,\n          netbios-name-servers;\n}\n" > /etc/dhcp/dhclient.conf
+
+mkdir -p /etc/linuxigd
+printf "<?xml version=\"1.0\"?><root xmlns=\"urn:Belkin:device-1-0\"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>urn:Belkin:device:controllee:1</deviceType><friendlyName>WeMo Switch</friendlyName><manufacturer>Belkin International Inc.</manufacturer><manufacturerURL>http://www.belkin.com</manufacturerURL><modelDescription>Belkin Plugin Socket 1.0</modelDescription><modelName>Socket</modelName><modelNumber>1.0</modelNumber><modelURL>http://www.belkin.com/plugin/</modelURL><serialNumber>221311K0100218</serialNumber><UDN>uuid:Socket-1_0-221311K0100218</UDN></device></root>" > /etc/linuxigd/setup.xml
+
+dhclient eth0
+sleep 5
+# upnpd not available in Kathara; serve UPnP XML via HTTP instead
+cd /etc/linuxigd && python3 -m http.server 49153 &

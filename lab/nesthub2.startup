@@ -1,0 +1,41 @@
+# nesthub2 — Google Nest Hub (2nd gen), Fuchsia
+# DHCP fingerprint: approximate UDHCP-style DHCP request list. MAC OUI is the real vendor prefix.
+# mdns-service: _googlecast._tcp 8009 "Google-Nest-Hub-3f1c9a2b7d4e5f60718293a4b5c6d7e8" id=3f1c9a2b7d4e5f60718293a4b5c6d7e8;md=Google Nest Hub;fn=Kitchen display;ve=05;ca=200709;st=0;rs=
+# DHCP fingerprint: no option 60 (Fuchsia's DHCP client sends no vendor class).
+# probe: tls port=8009;http=0;cn=3f1c9a2b-7d4e-5f60-7182-93a4b5c6d7e8
+# probe: tls port=8443;status=404;cn=3f1c9a2b-7d4e-5f60-7182-93a4b5c6d7e8
+ip link set eth0 address F4:F5:D8:B0:2F:6F
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:f4:f5:d8:b0:2f:6f;
+  send host-name "Google-Nest-Hub";
+  request subnet-mask, routers, domain-name-servers, host-name, domain-name, broadcast-address, ntp-servers;
+}
+CONF
+dhclient eth0
+
+cat > /root/tcpstub.py <<'PY'
+# accept-and-close listener so port scanners see these ports as open
+import socket, sys, threading
+def serve(p):
+    s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
+    s.bind(("",p)); s.listen(16)
+    while True:
+        c,_=s.accept(); c.close()
+for p in sys.argv[1:]: threading.Thread(target=serve,args=(int(p),),daemon=True).start()
+threading.Event().wait()
+PY
+mkdir -p /var/www/cast
+mkdir -p /var/www/cast/setup/eureka_info
+cat > /var/www/cast/setup/eureka_info/index.html <<'EOF'
+{"name":"Kitchen display","cast_build_revision":"1.56.500000","model_name":"Google Nest Hub","manufacturer":"Google Inc."}
+EOF
+cd /var/www/cast && python3 -m http.server 8008 &
+python3 /root/tcpstub.py 8009 &

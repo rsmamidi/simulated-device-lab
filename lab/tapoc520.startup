@@ -1,0 +1,26 @@
+# tapoc520 — TP-Link Tapo C520WS pan/tilt outdoor cam (2024), uhttpd web UI on tcp/80 (live banner)
+# probe: rtsp port=554;realm=TP-LINK IP-CAM;auth=digest
+# probe: tls port=443;cn=TP-LINK;org=TP-LINK;http=0
+# probe: wsd types=dn:NetworkVideoTransmitter tds:Device;scopes=onvif://www.onvif.org/Profile/Streaming onvif://www.onvif.org/type/video_encoder onvif://www.onvif.org/type/ptz onvif://www.onvif.org/name/TP-IPC onvif://www.onvif.org/hardware/C520WS onvif://www.onvif.org/location/ShenZhen;xaddrs=http://{ip}:2020/onvif/device_service
+# probe: onvif port=2020;manufacturer=tp-link;model=C520WS;firmware=1.1.4 Build 240417 Rel.53517n;serial=8a5f21de;hardware=1.0;info-auth=1
+ip link set eth0 address 30:DE:4B:8A:5F:21
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+timeout 30;
+interface "eth0" { send dhcp-client-identifier 30:DE:4B:8A:5F:21; send host-name "Tapo_C520WS"; request subnet-mask, routers, domain-name-servers, host-name; }
+CONF
+dhclient eth0
+
+cat > /root/bsrv.py <<'PY'
+import sys, os, http.server, socketserver
+port=int(sys.argv[1]); server=sys.argv[2]; root=sys.argv[3]; os.chdir(root)
+class H(http.server.SimpleHTTPRequestHandler):
+    server_version=server; sys_version=""
+    def log_message(self,*a): pass
+socketserver.ThreadingTCPServer.allow_reuse_address=True
+with socketserver.ThreadingTCPServer(("",port),H) as s: s.serve_forever()
+PY
+mkdir -p /var/www/tapo
+cat > /var/www/tapo/index.html <<'H'
+<html><head><title>Tapo Camera</title></head><body>TP-Link Tapo C520WS</body></html>
+H
+python3 /root/bsrv.py 80 "uhttpd/1.0.0" /var/www/tapo &

@@ -1,0 +1,36 @@
+# asusrtn12 — ASUS RT-N12 router, MiniUPnPd 1.0
+# CVE-2013-0230 (MiniUPnPd 1.0 SSDP stack overflow). Banner-only mock: SSDP + HTTP SERVER headers only.
+# DHCP fingerprint: approximate UDHCP-style DHCP request list. MAC OUI is the real vendor prefix.
+# upnp: 5000 rootDesc.xml /var/www/upnp/rootDesc.xml Linux/2.6 UPnP/1.0 miniupnpd/1.0
+ip link set eth0 address 04:D9:F5:7C:2A:8D
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+option sit-rfc3442 code 121 = array of unsigned integer 8;
+option sit-v6only code 108 = unsigned integer 32;
+option sit-captive code 114 = text;
+option sit-wpad code 252 = text;
+option sit-ldap code 95 = text;
+option sit-ms-routes code 249 = array of unsigned integer 8;
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier 1:04:d9:f5:7c:2a:8d;
+  send host-name "RT-N12";
+  send vendor-class-identifier "udhcp 1.17.4";
+  request subnet-mask, routers, domain-name-servers, host-name, domain-name, broadcast-address, ntp-servers;
+}
+CONF
+dhclient eth0
+
+cat > /root/bsrv.py <<'PY'
+import sys, os, http.server, socketserver
+port=int(sys.argv[1]); server=sys.argv[2]; root=sys.argv[3]; os.chdir(root)
+class H(http.server.SimpleHTTPRequestHandler):
+    server_version=server; sys_version=""
+    def log_message(self,*a): pass
+socketserver.ThreadingTCPServer.allow_reuse_address=True
+with socketserver.ThreadingTCPServer(("",port),H) as s: s.serve_forever()
+PY
+mkdir -p /var/www/upnp
+cat > /var/www/upnp/rootDesc.xml <<'EOF'
+<?xml version="1.0"?><root xmlns="urn:schemas-upnp-org:device-1-0"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>urn:schemas-upnp-org:device:InternetGatewayDevice:1</deviceType><friendlyName>RT-N12</friendlyName><manufacturer>ASUSTeK Computer Inc.</manufacturer><modelName>RT-N12</modelName><modelNumber>3.0.0.4</modelNumber><UDN>uuid:3ddcd1d3-2380-45f5-b069-04d9f5000001</UDN></device></root>
+EOF
+python3 /root/bsrv.py 5000 "Linux/2.6 UPnP/1.0 miniupnpd/1.0" /var/www/upnp &

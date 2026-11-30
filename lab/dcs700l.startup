@@ -1,0 +1,11 @@
+ip link set eth0 address B2:C5:54:11:34:0F
+
+mkdir -p /etc/linuxigd
+printf "<?xml version=\"1.0\"?><root xmlns=\"urn:schemas-upnp-org:device-1-0\"><specVersion><major>1</major><minor>0</minor></specVersion><URLBase>http://##URLBASE##:8846</URLBase><device><deviceType>urn:schemas-upnp-org:device:Basic:1.0</deviceType><friendlyName>DCS-700L(##URLBASE##:80)</friendlyName><manufacturer>D-Link</manufacturer><manufacturerURL>http://www.dlink.com</manufacturerURL><modelDescription>Wi-Fi Baby Camera</modelDescription><modelName>DCS-700L</modelName><modelNumber>DCS-700L</modelNumber><modelURL>http://www.dlink.com</modelURL><UDN>uuid:ae67e622-7a66-465e-bab0-b0c55411340f</UDN></device></root>" > /etc/linuxigd/gatedesc.xml
+
+dhclient eth0
+sleep 1
+sed -i "s/##URLBASE##/$(hostname -I | awk '{print $1}')/g" /etc/linuxigd/gatedesc.xml
+sleep 5
+# upnpd not available in Kathara; serve UPnP XML via HTTP instead
+cd /etc/linuxigd && python3 -m http.server 8846 &

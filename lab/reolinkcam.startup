@@ -1,0 +1,15 @@
+# reolinkcam — Reolink RLC-410 IP camera (fingerprint only)
+# probe: rtsp port=554;realm=BC Streaming Media;auth=digest
+# probe: tls port=443;cn=Reolink;org=Reolink;title=Reolink
+# probe: wsd types=dn:NetworkVideoTransmitter tds:Device;scopes=onvif://www.onvif.org/type/video_encoder onvif://www.onvif.org/type/audio_encoder onvif://www.onvif.org/Profile/Streaming onvif://www.onvif.org/hardware/RLC-410 onvif://www.onvif.org/name/Reolink onvif://www.onvif.org/location/country/china;xaddrs=http://{ip}:8000/onvif/device_service
+# probe: onvif port=8000;manufacturer=Reolink;model=RLC-410;firmware=v3.0.0.136_20121102;serial=00000000000000;hardware=IPC_51516M5M;info-auth=1
+ip link set eth0 address EC:71:DB:12:34:56
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+timeout 30;
+interface "eth0" {
+  send dhcp-client-identifier EC:71:DB:12:34:56;
+  send host-name "Reolink";
+  request subnet-mask, routers, domain-name-servers, host-name, broadcast-address, ntp-servers;
+}
+CONF
+dhclient eth0

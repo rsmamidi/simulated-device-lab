@@ -1,0 +1,11 @@
+ip link set eth0 address EC:0E:C4:0B:6A:AF
+
+printf "backoff-cutoff 2;\ninitial-interval 1;\nlink-timeout 10;\nreboot 0;\nretry 10;\nselect-timeout 0;\ntimeout 30;\n\ninterface \"eth0\"\n {\n send vendor-class-identifier \"udhcp 0.9.9-pre\";\nsend dhcp-client-identifier EC:0E:C4:0B:6A:AF;\n  prepend domain-name-servers 127.0.0.1;\n  request subnet-mask,\n          routers,\n          domain-name-servers,\n          host-name,\n          domain-name,\n          broadcast-address,\n          nis-domain-name,\n          nis-servers,\n          ntp-servers;\n}\n" > /etc/dhcp/dhclient.conf
+
+mkdir -p /etc/linuxigd
+printf "<?xml version=\"1.0\"?><root xmlns=\"urn:schemas-upnp-org:device-1-0\"><specVersion><major>1</major><minor>0</minor></specVersion><device><deviceType>urn:schemas-upnp-org:device:MediaRenderer:1</deviceType><friendlyName>                                </friendlyName><manufacturer>Sony Corporation</manufacturer><manufacturerURL>http://www.sony.net/</manufacturerURL><modelName>HT-IV300</modelName><modelNumber>HTiB-2014</modelNumber><UDN>uuid:00000000-0000-1010-8000-ec0ec40b6aaf</UDN></device></root>" > /etc/linuxigd/dmr.xml
+
+dhclient eth0
+sleep 5
+# upnpd not available in Kathara; serve UPnP XML via HTTP instead
+cd /etc/linuxigd && python3 -m http.server 8647 &

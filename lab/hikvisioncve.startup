@@ -1,0 +1,57 @@
+# hikvisioncve — Hikvision DS-2CD2032, firmware V5.3.0 build 150513
+# CVE-2017-7921 (improper auth / auth bypass). Banner-only mock for scanner detection.
+# probe: rtsp port=554;realm=IP Camera(11223);auth=digest
+# probe: tls port=443;cn=192.0.0.64;org=Hikvision;server=App-webs/;title=Web Client
+# probe: wsd types=dn:NetworkVideoTransmitter tds:Device;scopes=onvif://www.onvif.org/type/video_encoder onvif://www.onvif.org/type/Network_Video_Transmitter onvif://www.onvif.org/Profile/Streaming onvif://www.onvif.org/hardware/DS-2CD2032-I onvif://www.onvif.org/name/HIKVISION%20DS-2CD2032-I onvif://www.onvif.org/location/city/hangzhou;xaddrs=http://{ip}/onvif/device_service
+# upnp: 49152 upnpdevicedesc.xml /var/www/upnp/upnpdevicedesc.xml Linux/2.6 UPnP/1.0 HIKVISION DS-2CD2032-I/1.0
+# UPnP: same layout as the captured DS-2CD202PF-I (hikvisionds2cd202pfi): model + serial, NO firmware,
+#   as on real Hikvision cameras. Firmware is only in /System.xml over HTTP. Port/SERVER are guesses.
+ip link set eth0 address 64:DB:8B:11:22:33
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+timeout 30;
+interface "eth0" { send dhcp-client-identifier 64:DB:8B:11:22:33; send host-name "Hikvision-DS-2CD2032"; request subnet-mask, routers, domain-name-servers, host-name; }
+CONF
+dhclient eth0
+
+cat > /root/bsrv.py <<'PY'
+import sys, os, http.server, socketserver
+port=int(sys.argv[1]); server=sys.argv[2]; root=sys.argv[3]; os.chdir(root)
+class H(http.server.SimpleHTTPRequestHandler):
+    server_version=server; sys_version=""
+    def log_message(self,*a): pass
+socketserver.ThreadingTCPServer.allow_reuse_address=True
+with socketserver.ThreadingTCPServer(("",port),H) as s: s.serve_forever()
+PY
+
+mkdir -p /var/www/hik
+cat > /var/www/hik/index.html <<'H'
+<html><head><title>Web Client</title></head><body>DS-2CD2032-I Network Camera</body></html>
+H
+cat > /var/www/hik/System.xml <<'X'
+<?xml version="1.0"?><DeviceInfo xmlns="http://www.hikvision.com/ver20/XMLSchema"><deviceName>IP CAMERA</deviceName><model>DS-2CD2032-I</model><firmwareVersion>V5.3.0</firmwareVersion><firmwareReleasedDate>build 150513</firmwareReleasedDate></DeviceInfo>
+X
+python3 /root/bsrv.py 80 "App-webs/" /var/www/hik &
+
+# UPnP description (SSDP is sent by announce.py from the "# upnp:" line above)
+mkdir -p /var/www/upnp
+cat > /var/www/upnp/upnpdevicedesc.xml <<'EOF'
+<?xml version="1.0"?>
+<root xmlns="urn:schemas-upnp-org:device-1-0">
+<specVersion><major>1</major><minor>0</minor></specVersion>
+<device>
+<deviceType>urn:schemas-upnp-org:device:DigitalSecurityCamera:1</deviceType>
+<friendlyName>HIKVISION DS-2CD2032-I - 520000000</friendlyName>
+<manufacturer>HIKVISION</manufacturer>
+<manufacturerURL>http://www.hikvision.com</manufacturerURL>
+<modelDescription>IP Camera</modelDescription>
+<modelName>HIKVISION DS-2CD2032-I</modelName>
+<modelNumber>DS-2CD2032-I</modelNumber>
+<modelURL>http://www.hikvision.com</modelURL>
+<serialNumber>520000000</serialNumber>
+<UDN>uuid:Upnp-DS-2CD2032-I-1_0-520000000</UDN>
+
+<presentationURL>/</presentationURL>
+</device>
+</root>
+EOF
+python3 /root/bsrv.py 49152 "Linux/2.6 UPnP/1.0 HIKVISION DS-2CD2032-I/1.0" /var/www/upnp &

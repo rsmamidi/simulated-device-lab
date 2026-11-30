@@ -1,0 +1,21 @@
+# sonoffbasic — Sonoff Basic smart switch (ESP8266, stock/Tasmota). Added device.
+ip link set eth0 address 5C:CF:7F:A2:19:4C
+
+cat > /etc/dhcp/dhclient.conf <<'CONF'
+backoff-cutoff 2;
+initial-interval 1;
+link-timeout 10;
+reboot 0;
+retry 10;
+select-timeout 0;
+timeout 30;
+
+interface "eth0" {
+  send dhcp-client-identifier 5C:CF:7F:A2:19:4C;
+  send host-name "ESP_A2194C";
+
+  request subnet-mask, routers, broadcast-address, domain-name-servers;
+}
+CONF
+
+dhclient eth0
